@@ -22,7 +22,7 @@ export type BetterEditorPlugin = (config: Config) => Config
 export { VERSION } from './version.js'
 
 const DEFAULT_BLOCKS_FIELD = 'layout'
-const TOGGLE_COMPONENT_PATH = 'payload-better-editor/client#LiveEditorToggle'
+const TOGGLE_COMPONENT_PATH = '@exportarts/payload-better-editor/client#LiveEditorToggle'
 const isDev = process.env.NODE_ENV !== 'production'
 
 // The plugin factory can run more than once per process (e.g. per Next.js
@@ -101,7 +101,7 @@ const warnMissingBlocksField = (kind: 'collection' | 'global', slug: string, blo
  * and registers a `BetterEditorSettings` global with editor-wide options.
  *
  * @example
- *   import { betterEditor } from 'payload-better-editor'
+ *   import { betterEditor } from '@exportarts/payload-better-editor'
  *
  *   export default buildConfig({
  *     plugins: [betterEditor({ collections: ['pages'] })],

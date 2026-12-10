@@ -1,18 +1,18 @@
-# payload-better-editor — Developer Guide
+# @exportarts/payload-better-editor — Developer Guide
 Full installation and configuration reference. For a feature overview see the [README](./README.md).
 
 ## Installation
 ```bash
-pnpm add payload-better-editor
+pnpm add @exportarts/payload-better-editor
 # or
-npm install payload-better-editor
+npm install @exportarts/payload-better-editor
 ```
 
 ## Setup
 ### 1. Register the plugin
 ```ts
 // payload.config.ts
-import { betterEditor } from 'payload-better-editor'
+import { betterEditor } from '@exportarts/payload-better-editor'
 
 export default buildConfig({
   plugins: [
@@ -57,7 +57,7 @@ pnpm payload generate:importmap
 Each rendered block needs a unique `data-better-editor-id` so the editor can resolve clicks back to a form-state path. Spread `getBlockProps(block)` on the wrapper; it sets the attribute from the block row's `id`:
 
 ```tsx
-import { getBlockProps } from 'payload-better-editor/client'
+import { getBlockProps } from '@exportarts/payload-better-editor/client'
 
 export function RenderBlocks({ blocks }) {
   return blocks.map((block) => (
@@ -91,6 +91,20 @@ const jsxConverters: JSXConvertersFunction = ({ defaultConverters }) => ({
 > **`blocksField` is unrelated to RichText blocks.** It names only the *top-level document field* the sidebar's Blocks tab targets — your RichText field can be named anything and need not match `blocksField`. Blocks embedded in a RichText are made selectable purely by the `data-better-editor-id` you add in their converters (above); they don't live under `blocksField` or share its name.
 
 **Scope** — the editor resolves `blocks`-field rows. `array`-field rows (e.g. an array of column objects inside a Content block) are not selectable; mark only the rows that live inside a `blocks` field.
+
+### 4. Add the preview bridge to your frontend
+
+The admin never reaches into the iframe. Your frontend renders the hover outlines and the block toolbar itself and talks to the admin via `postMessage`, so the preview may run on a different origin than Payload.
+
+The protocol (types and guards: `@exportarts/payload-better-editor/preview`, no runtime dependencies):
+
+1. On load, the page posts `{ type: 'better-editor:ready', version: 1 }` to `window.parent` (target origin: the admin's origin).
+2. The admin answers with `{ type: 'better-editor:state', version: 1, state }` and re-sends it whenever the selection, the runtime settings or interact mode change. `state` holds `selectedId`, `interact`, the hover colours and outline width, `showToolbar`, `toolbarPosition` and the localized toolbar `labels`.
+3. A click on a block posts `{ type: 'focus-block', id }`; a toolbar button posts `{ type: 'block-action', id, action }` with `action` one of `move-up`, `move-down`, `duplicate`, `add`, `delete`.
+
+Accept `better-editor:state` only from `window.parent` with the admin's origin, and pass hover colours through `isValidHoverColor()` before they reach CSS. While `state.interact` is true, don't intercept clicks or show affordances.
+
+**Unsaved edits** — the admin also sends Payload's standard `payload-live-preview` messages to the editor iframe. A frontend that subscribes with `@payloadcms/live-preview` (`subscribe()` + `ready()`) therefore re-renders immediately when fields change or blocks are moved, duplicated or deleted.
 
 ## Plugin options
 Passed to `betterEditor({ … })`:
@@ -146,7 +160,7 @@ English is the fallback for any locale without a translation object. A built-in 
 Set your overrides in `config.i18n.translations` before the plugin entry in `plugins: []`. The plugin deep-merges them so your values take precedence - you only need to supply the keys you want to change:
 
 ```ts
-import type { BetterEditorTranslations } from 'payload-better-editor'
+import type { BetterEditorTranslations } from '@exportarts/payload-better-editor'
 
 export default buildConfig({
   i18n: {
@@ -167,7 +181,7 @@ export default buildConfig({
 Provide the complete translation object for the new locale under `config.i18n.translations.<locale>.betterEditor`. The plugin leaves all other locales untouched:
 
 ```ts
-import type { BetterEditorTranslations } from 'payload-better-editor'
+import type { BetterEditorTranslations } from '@exportarts/payload-better-editor'
 
 const fr: BetterEditorTranslations = {
   toggle: { open: 'Ouvrir Better Editor', close: 'Fermer Better Editor' },
@@ -255,7 +269,7 @@ The editor overlay reads the global from the admin panel with the user's session
 For full control (e.g. per-tenant settings), you can also register the global yourself. The plugin only registers it if no global with the same slug already exists, so you can ship your own under `BETTER_EDITOR_SETTINGS_SLUG` and the auto-registration will skip:
 
 ```ts
-import { betterEditorSettingsGlobal, BETTER_EDITOR_SETTINGS_SLUG } from 'payload-better-editor'
+import { betterEditorSettingsGlobal, BETTER_EDITOR_SETTINGS_SLUG } from '@exportarts/payload-better-editor'
 
 const tenantSettings: GlobalConfig = {
   ...betterEditorSettingsGlobal,
@@ -279,7 +293,7 @@ Do not add sensitive fields to `BetterEditorSettings` without tightening the rea
 
 The plugin renders the consumer's `admin.preview` URL in an unsandboxed `<iframe>` so the preview can run scripts, render forms, and apply styles normally. That means the preview origin is part of the editor's trust boundary:
 
-- Serve the preview from an origin you control. The plugin enforces same-origin postMessage, but a compromised preview can still read whatever the parent admin can read in the same origin.
+- Serve the preview from an origin you control. The admin only accepts messages from the editor iframe's window and the preview URL's origin, and never touches the iframe's DOM. If the preview shares the admin's origin, a compromised preview can still read whatever the admin can read.
 - Consider a strong Content-Security-Policy on the preview frontend (`frame-ancestors`, `script-src`).
 - The hover-colour fields validate input against a strict regex; arbitrary CSS still won't reach the preview document. Don't relax that validation if you customise the settings global.
 
@@ -298,7 +312,7 @@ The toggle only renders once `previewURL` resolves through Payload's `useLivePre
 
 ### Click-to-edit, hover styles, and the toolbar do nothing
 
-Most likely the preview is being served from a different origin than the Payload admin. The plugin needs same-origin to instrument the iframe. Either serve the preview from the admin origin (e.g. through a route in the same Next.js app), or run a reverse-proxy that places both behind one host. In dev mode you'll see a `[better-editor]` console warning explaining this.
+The preview never connected: your frontend has no preview bridge, or its `better-editor:ready` message didn't reach the admin (wrong target origin). See step 4 of Setup. In dev mode the admin logs a `[better-editor]` warning when the iframe loaded but never sent `better-editor:ready`.
 
 ### Sidebar tab is empty when a block should be selected
 

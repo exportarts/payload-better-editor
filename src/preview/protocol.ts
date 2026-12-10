@@ -1,26 +1,86 @@
+import type { HoverToolbarPosition } from '../internal/constants.js'
+
+/**
+ * postMessage protocol between the editor (Payload admin) and the preview
+ * iframe (your frontend). The admin never touches the iframe's DOM, so the
+ * preview may live on any origin.
+ *
+ * Handshake: the frontend posts `better-editor:ready` to `window.parent`.
+ * The admin answers with `better-editor:state` and re-sends it whenever the
+ * selection, settings or interact mode change. The frontend renders hover
+ * outlines and the block toolbar itself and reports clicks back with
+ * `focus-block` / `block-action`.
+ *
+ * Document data is not part of this protocol: the admin additionally sends
+ * Payload's standard `payload-live-preview` messages, so a frontend using
+ * `@payloadcms/live-preview` (`subscribe` + `ready`) re-renders unsaved edits.
+ */
+
+export const PROTOCOL_VERSION = 1
+
+export const BLOCK_ACTIONS = ['move-up', 'move-down', 'duplicate', 'add', 'delete'] as const
+export type BlockAction = (typeof BLOCK_ACTIONS)[number]
+
+/** Attribute the frontend puts on every block wrapper (value: the block row id). */
+export const BLOCK_ID_ATTR = 'data-better-editor-id'
+
+// --- frontend → admin ---------------------------------------------------
+
+export type ReadyMessage = { type: 'better-editor:ready'; version: number }
 export type FocusBlockMessage = { type: 'focus-block'; id: string }
-export type BlockActionMessage = {
-  type: 'block-action'
-  id: string
-  action: 'move-up' | 'move-down' | 'duplicate' | 'add' | 'delete'
-}
+export type BlockActionMessage = { type: 'block-action'; id: string; action: BlockAction }
+
+export type PreviewToAdminMessage = ReadyMessage | FocusBlockMessage | BlockActionMessage
+/** Messages that target a block row in the form. */
 export type ParentInboundMessage = FocusBlockMessage | BlockActionMessage
 
-const BLOCK_ACTIONS: ReadonlySet<string> = new Set<BlockActionMessage['action']>([
-  'move-up',
-  'move-down',
-  'duplicate',
-  'add',
-  'delete',
-])
+// --- admin → frontend ---------------------------------------------------
 
-export const isParentInboundMessage = (data: unknown): data is ParentInboundMessage => {
-  if (!data || typeof data !== 'object') return false
-  const d = data as Record<string, unknown>
-  if (typeof d.id !== 'string') return false
-  if (d.type === 'focus-block') return true
-  if (d.type === 'block-action') {
-    return typeof d.action === 'string' && BLOCK_ACTIONS.has(d.action)
+export type PreviewState = {
+  /** Row id of the selected block, or null. */
+  selectedId: string | null
+  /** While true the frontend must not intercept clicks or show affordances. */
+  interact: boolean
+  hoverColorTopLevel: string
+  hoverColorNested: string
+  hoverOutlineWidth: number
+  showToolbar: boolean
+  toolbarPosition: HoverToolbarPosition
+  /** Localized labels for the toolbar buttons. */
+  labels: Record<BlockAction, string>
+}
+
+export type StateMessage = { type: 'better-editor:state'; version: number; state: PreviewState }
+
+export type AdminToPreviewMessage = StateMessage
+
+// --- guards -------------------------------------------------------------
+
+/**
+ * Hover colors end up in CSS on the frontend: hex or rgb()/rgba() only, no
+ * newlines or nested parens, so a value can't break out of its declaration.
+ * The settings global validates with the same expression.
+ */
+export const HOVER_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([^()\n\r]*\))$/i
+
+export const isValidHoverColor = (value: unknown): value is string =>
+  typeof value === 'string' && HOVER_COLOR_RE.test(value.trim())
+
+const BLOCK_ACTION_SET: ReadonlySet<string> = new Set(BLOCK_ACTIONS)
+
+const isRecord = (data: unknown): data is Record<string, unknown> =>
+  typeof data === 'object' && data !== null
+
+export const isPreviewToAdminMessage = (data: unknown): data is PreviewToAdminMessage => {
+  if (!isRecord(data)) return false
+  if (data.type === 'better-editor:ready') return typeof data.version === 'number'
+  if (typeof data.id !== 'string' || data.id.length === 0) return false
+  if (data.type === 'focus-block') return true
+  if (data.type === 'block-action') {
+    return typeof data.action === 'string' && BLOCK_ACTION_SET.has(data.action)
   }
   return false
 }
+
+export const isParentInboundMessage = (data: unknown): data is ParentInboundMessage =>
+  isPreviewToAdminMessage(data) && data.type !== 'better-editor:ready'

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [2.0.0-beta.0]
+### Changed
+- **Breaking:** the preview iframe is no longer instrumented from the admin. The frontend renders hover outlines and the block toolbar itself and talks to the admin via a versioned postMessage protocol (`payload-better-editor/preview`). The preview no longer has to share the admin's origin.
+- **Breaking:** requires Payload 4 (`>=4.0.0-beta.12`).
+- Admin styles use Payload 4's design tokens (with the 3.x variables as fallback), so the overlay, toolbar and sidebar follow dark mode.
+### Added
+- The editor iframe receives Payload's `payload-live-preview` messages, so frontends using `@payloadcms/live-preview` show unsaved edits, including moved, duplicated and deleted blocks, right away.
+### Fixed
+- Blocks fields that list their blocks as slugs of `config.blocks` (Payload 4 client config) resolve in the Blocks tab.
+
 ## [1.5.1]
 ### Added
 - A minimal demo app in `demo/` to try the editor locally: SQLite, seeded sample pages and automatic sign-in. Not part of the npm package. See `demo/README.md`. ([#35](https://github.com/scorpio-99/payload-better-editor/issues/35))

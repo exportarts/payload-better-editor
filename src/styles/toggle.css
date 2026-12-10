@@ -6,12 +6,12 @@
 }
 
 .better-editor-toggle[aria-pressed='true'] {
-  border-color: var(--theme-elevation-300);
-  background-color: var(--theme-elevation-100);
+  border-color: var(--color-border-strong, var(--theme-elevation-300));
+  background-color: var(--color-bg-hover, var(--theme-elevation-100));
 }
 
 .better-editor-toggle__label {
   display: inline-block;
   margin-right: 0.5em;
-  color: var(--theme-elevation-700);
+  color: var(--color-text, var(--theme-elevation-700));
 }

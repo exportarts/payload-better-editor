@@ -19,19 +19,19 @@ export type BlockSchemaContext = {
 }
 
 type BlocksLikeField = {
-  blocks?: ClientBlock[]
+  // Payload 4 client configs may list blocks as slugs of `config.blocks` too.
+  blocks?: (ClientBlock | string)[]
   blockReferences?: (ClientBlock | string)[]
 }
 
-// Resolves a blocks field's block configs, handling `blockReferences` (slugs
-// looked up in the config block registry) where the field's own `blocks` is empty.
+// Resolves a blocks field's block configs. Slugs (in `blockReferences`, or in
+// `blocks` on Payload 4) are looked up in the config block registry.
 export const resolveFieldBlocks = (
   field: BlocksLikeField,
   blocksMap: Record<string, ClientBlock> | undefined,
 ): ClientBlock[] => {
-  if (!field.blockReferences) return field.blocks ?? []
   const out: ClientBlock[] = []
-  for (const ref of field.blockReferences) {
+  for (const ref of field.blockReferences ?? field.blocks ?? []) {
     const block = typeof ref === 'string' ? blocksMap?.[ref] : ref
     if (block) out.push(block)
   }

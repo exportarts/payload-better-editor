@@ -1,15 +1,12 @@
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
+import React, { useEffect, useMemo, useState, type RefObject } from 'react'
 import type { HoverToolbarPosition } from '../internal/constants.js'
-import { postToParent } from '../internal/postmessage.js'
-import type { BlockActionMessage } from '../preview/protocol.js'
+import type { ParentInboundMessage } from '../preview/protocol.js'
 import type { Viewport } from './ViewportToggle.js'
 import { usePreviewHandleDrag } from '../hooks/usePreviewHandleDrag.js'
-import { useLatestRef } from '../hooks/useLatestRef.js'
-import { usePreviewBinding } from '../hooks/usePreviewBinding.js'
-import { usePreviewSettingsSync } from '../hooks/usePreviewSettingsSync.js'
-import { usePreviewSelectionSync } from '../hooks/usePreviewSelectionSync.js'
+import { usePreviewBridge } from '../hooks/usePreviewBridge.js'
+import { useLivePreviewSync } from '../hooks/useLivePreviewSync.js'
 import { useBetterEditorT } from '../i18n/useBetterEditorT.js'
 
 export type PreviewFrameProps = {
@@ -29,9 +26,9 @@ export type PreviewFrameProps = {
   viewportWidth?: number | null
   resizable?: boolean
   onResize?: (next: number) => void
+  /** Clicks and toolbar actions reported by the preview frontend. */
+  onPreviewMessage: (message: ParentInboundMessage) => void
 }
-
-type BlockAction = BlockActionMessage['action']
 
 // Memoized so resize-drag re-renders of the overlay skip the frame.
 export const PreviewFrame = React.memo(function PreviewFrame({
@@ -48,10 +45,10 @@ export const PreviewFrame = React.memo(function PreviewFrame({
   viewportWidth,
   resizable = false,
   onResize,
+  onPreviewMessage,
 }: PreviewFrameProps) {
   const t = useBetterEditorT()
   const [isLoading, setIsLoading] = useState(true)
-  const interactModeRef = useLatestRef(interactMode)
 
   const { isResizing, onHandleMouseDown } = usePreviewHandleDrag({
     resizable,
@@ -63,55 +60,44 @@ export const PreviewFrame = React.memo(function PreviewFrame({
     setIsLoading(true)
   }, [previewURL])
 
-  const onFocusBlock = useCallback((id: string) => {
-    postToParent({ type: 'focus-block', id })
-  }, [])
-
-  const onBlockAction = useCallback((id: string, action: BlockAction) => {
-    postToParent({ type: 'block-action', id, action })
-  }, [])
-
-  const settings = useMemo(
+  const { actions } = t.blocks
+  const state = useMemo(
     () => ({
+      interact: interactMode,
       hoverColorTopLevel,
       hoverColorNested,
       hoverOutlineWidth,
-      showHoverToolbar,
-      hoverToolbarPosition,
+      showToolbar: showHoverToolbar,
+      toolbarPosition: hoverToolbarPosition,
+      labels: {
+        'move-up': actions.moveUp,
+        'move-down': actions.moveDown,
+        duplicate: actions.duplicate,
+        add: actions.addBelow,
+        delete: actions.delete,
+      },
     }),
     [
+      interactMode,
       hoverColorTopLevel,
       hoverColorNested,
       hoverOutlineWidth,
       showHoverToolbar,
       hoverToolbarPosition,
+      actions,
     ],
   )
 
-  const { controllerRef, isBoundRef } = usePreviewBinding({
+  usePreviewBridge({
     iframeRef,
-    settings,
-    interactModeRef,
-    onFocusBlock,
-    onBlockAction,
+    previewURL,
+    selectedBlockPath,
+    state,
+    onMessage: onPreviewMessage,
     onLoadingChange: setIsLoading,
   })
 
-  usePreviewSettingsSync({
-    iframeRef,
-    controllerRef,
-    isBoundRef,
-    settings,
-    onBlockAction,
-  })
-
-  usePreviewSelectionSync({
-    iframeRef,
-    controllerRef,
-    selectedBlockPath,
-    interactMode,
-    previewURL,
-  })
+  useLivePreviewSync({ iframeRef, previewURL })
 
   const constrained = typeof viewportWidth === 'number' && viewportWidth > 0
   const viewportClassName = [

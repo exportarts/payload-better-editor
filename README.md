@@ -1,8 +1,10 @@
-# payload-better-editor
+# @exportarts/payload-better-editor
 
-[![npm](https://img.shields.io/npm/v/payload-better-editor?logo=npm&color=ce421b)](https://www.npmjs.com/package/payload-better-editor)
-[![downloads](https://img.shields.io/npm/dt/payload-better-editor?logo=npm&color=ce421b)](https://www.npmjs.com/package/payload-better-editor)
-[![stars](https://img.shields.io/github/stars/scorpio-99/payload-better-editor?logo=github)](https://github.com/scorpio-99/payload-better-editor)
+> Fork of [scorpio-99/payload-better-editor](https://github.com/scorpio-99/payload-better-editor) for Payload 4. The preview talks to the admin via postMessage, so it may run on any origin; the frontend renders the block affordances itself (see [DEVELOPERS.md](./DEVELOPERS.md#4-add-the-preview-bridge-to-your-frontend)).
+
+[![npm](https://img.shields.io/npm/v/@exportarts/payload-better-editor?logo=npm&color=ce421b)](https://www.npmjs.com/package/@exportarts/payload-better-editor)
+[![downloads](https://img.shields.io/npm/dt/@exportarts/payload-better-editor?logo=npm&color=ce421b)](https://www.npmjs.com/package/@exportarts/payload-better-editor)
+[![stars](https://img.shields.io/github/stars/exportarts/payload-better-editor?logo=github)](https://github.com/scorpio-99/payload-better-editor)
 
 Block editor plugin for [Payload CMS](https://payloadcms.com) that adds a side-by-side live-preview iframe and sidebar to the edit view.
 
@@ -38,7 +40,7 @@ Switch between Desktop, Tablet, Mobile, and Responsive (drag-resizable). The ful
 ## Install
 
 ```bash
-pnpm add payload-better-editor
+pnpm add @exportarts/payload-better-editor
 ```
 
 See [DEVELOPERS.md](./DEVELOPERS.md) for setup, plugin options, runtime settings, and architecture notes.
@@ -49,10 +51,11 @@ The [`demo`](./demo) folder holds a minimal Payload app with a few sample pages 
 
 ## Requirements
 
-- Payload `>=3.81.0`
+- Payload `>=4.0.0-beta.12`
+- A preview bridge in your frontend (postMessage, any origin), see [DEVELOPERS.md](./DEVELOPERS.md)
 - React 19
 
-> **Found a bug?** Early-stage plugin, feedback is appreciated. [Open an issue](https://github.com/scorpio-99/payload-better-editor/issues/new) with steps to reproduce, your Payload version, and a minimal example. PRs welcome.
+> **Found a bug?** Early-stage plugin, feedback is appreciated. [Open an issue](https://github.com/exportarts/payload-better-editor/issues/new) with steps to reproduce, your Payload version, and a minimal example. PRs welcome.
 
 ## Contributors
 

@@ -28,7 +28,7 @@ export { SettingsBanner } from './admin/SettingsBanner.js'
  * the in-iframe action toolbar, and selection sync.
  *
  * @example
- *   import { getBlockProps } from 'payload-better-editor/client'
+ *   import { getBlockProps } from '@exportarts/payload-better-editor/client'
  *
  *   <section {...getBlockProps(block)}>...</section>
  */

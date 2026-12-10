@@ -97,7 +97,7 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
     [setSelectedBlockPath],
   )
 
-  const { addBelowRequestId } = useBlockActionMessages({
+  const { addBelowRequestId, handleMessage } = useBlockActionMessages({
     selectedBlockPath,
     setSelectedBlockPath,
   })
@@ -160,6 +160,7 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
               viewportWidth={viewportWidth}
               resizable={viewport === 'responsive'}
               onResize={setResponsiveWidth}
+              onPreviewMessage={handleMessage}
             />
           </div>
         </div>

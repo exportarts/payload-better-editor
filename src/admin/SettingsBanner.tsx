@@ -6,7 +6,8 @@ import { VERSION } from '../version.js'
 import { useBetterEditorT } from '../i18n/useBetterEditorT.js'
 import '../styles/settings-banner.css'
 
-const REPO = 'scorpio-99/payload-better-editor'
+// Fork of scorpio-99/payload-better-editor; the original author stays credited
+const REPO = 'exportarts/payload-better-editor'
 const AUTHOR = 'scorpio-99'
 
 const BANNER = {
@@ -24,7 +25,7 @@ export const SettingsBanner: React.FC = () => {
       <div className="better-editor-banner__header">
         <div className="better-editor-banner__heading">
           <div className="better-editor-banner__title">
-            <span>payload-better-editor</span>
+            <span>@exportarts/payload-better-editor</span>
             <span className="better-editor-banner__version">v{VERSION}</span>
           </div>
           <div className="better-editor-banner__subtitle">

@@ -10,14 +10,12 @@ import {
 } from './internal/limits.js'
 import type { BetterEditorTranslations } from './i18n/types.js'
 import { translations } from './i18n/index.js'
+import { HOVER_COLOR_RE } from './preview/protocol.js'
 
 export const BETTER_EDITOR_SETTINGS_SLUG = 'better-editor-settings'
 
 export const BETTER_EDITOR_SETTINGS_BANNER_FIELD = 'betterEditorSettingsBanner'
 
-// Mirrors the runtime regex in `preview/hover-css.ts` so the admin UI rejects
-// values that would silently be skipped at render time.
-const HOVER_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([^()\n\r]*\))$/i
 
 // Payload's TFunction is strictly typed to known keys — cast to allow custom plugin keys.
 type AnyT = (key: string) => string
@@ -74,7 +72,7 @@ export const betterEditorSettingsGlobal: GlobalConfig = {
       type: 'ui',
       admin: {
         components: {
-          Field: 'payload-better-editor/client#SettingsBanner',
+          Field: '@exportarts/payload-better-editor/client#SettingsBanner',
         },
       },
     },

@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useAllFormFields, useForm } from '@payloadcms/ui'
-import { listenForParentInbound } from '../internal/postmessage.js'
+import type { ParentInboundMessage } from '../preview/protocol.js'
 import { splitFieldPath } from '../internal/path.js'
 import type { FormState } from 'payload'
 import { useEditorHistory } from '../state/useEditorHistory.js'
@@ -29,6 +29,8 @@ export type UseBlockActionMessagesArgs = {
 
 export type UseBlockActionMessagesReturn = {
   addBelowRequestId: number
+  /** Applies a click / toolbar action reported by the preview. */
+  handleMessage: (message: ParentInboundMessage) => void
 }
 
 export const useBlockActionMessages = ({
@@ -49,78 +51,77 @@ export const useBlockActionMessages = ({
   const historyRef = useLatestRef(history)
   const setSelectedBlockPathRef = useLatestRef(setSelectedBlockPath)
 
-  // Bind the postMessage listener exactly once. All four state inputs flow
-  // through stable refs (above), so a re-bind is never needed.
-  useEffect(
-    () =>
-      listenForParentInbound((data) => {
-        const fields = allFieldsRef.current as FormState
-        const path = idIndexRef.current.get(data.id) ?? null
-        if (!path) return
+  // Stable callback: all state inputs flow through refs (above). The preview
+  // bridge only hands over messages it verified to come from the iframe.
+  const handleMessage = useCallback(
+    (data: ParentInboundMessage) => {
+      const fields = allFieldsRef.current as FormState
+      const path = idIndexRef.current.get(data.id) ?? null
+      if (!path) return
 
-        const select = setSelectedBlockPathRef.current
-        const dispatch = dispatchFieldsRef.current
-        const { commit } = historyRef.current
+      const select = setSelectedBlockPathRef.current
+      const dispatch = dispatchFieldsRef.current
+      const { commit } = historyRef.current
 
-        if (data.type === 'focus-block') {
-          select(path)
-          return
-        }
+      if (data.type === 'focus-block') {
+        select(path)
+        return
+      }
 
-        if (data.action === 'add') {
-          // Monotonic counter — BlockSettingsTab compares the latest id against
-          // its lastHandledRequestRef. Date.now() risked collisions on
-          // double-clicks landing in the same millisecond.
-          select(path)
-          setAddBelowRequestId((id) => id + 1)
-          return
-        }
+      if (data.action === 'add') {
+        // Monotonic counter — BlockSettingsTab compares the latest id against
+        // its lastHandledRequestRef. Date.now() risked collisions on
+        // double-clicks landing in the same millisecond.
+        select(path)
+        setAddBelowRequestId((id) => id + 1)
+        return
+      }
 
-        const split = splitFieldPath(path)
-        if (!split) return
-        const { parent: parentPath, index: rowIndex } = split
-        const rows = fields[parentPath]?.rows
-        const rowCount = Array.isArray(rows) ? rows.length : 0
-        if (rowIndex < 0 || rowIndex >= rowCount) return
+      const split = splitFieldPath(path)
+      if (!split) return
+      const { parent: parentPath, index: rowIndex } = split
+      const rows = fields[parentPath]?.rows
+      const rowCount = Array.isArray(rows) ? rows.length : 0
+      if (rowIndex < 0 || rowIndex >= rowCount) return
 
-        switch (data.action) {
-          case 'move-up':
-            if (rowIndex === 0) return
-            commit(() =>
-              dispatch({
-                type: 'MOVE_ROW',
-                path: parentPath,
-                moveFromIndex: rowIndex,
-                moveToIndex: rowIndex - 1,
-              }),
-            )
-            select(`${parentPath}.${rowIndex - 1}`)
-            break
-          case 'move-down':
-            if (rowIndex >= rowCount - 1) return
-            commit(() =>
-              dispatch({
-                type: 'MOVE_ROW',
-                path: parentPath,
-                moveFromIndex: rowIndex,
-                moveToIndex: rowIndex + 1,
-              }),
-            )
-            select(`${parentPath}.${rowIndex + 1}`)
-            break
-          case 'duplicate':
-            commit(() => dispatch({ type: 'DUPLICATE_ROW', path: parentPath, rowIndex }))
-            select(`${parentPath}.${rowIndex + 1}`)
-            break
-          case 'delete':
-            commit(() => dispatch({ type: 'REMOVE_ROW', path: parentPath, rowIndex }))
-            select(null)
-            break
-        }
-      }),
+      switch (data.action) {
+        case 'move-up':
+          if (rowIndex === 0) return
+          commit(() =>
+            dispatch({
+              type: 'MOVE_ROW',
+              path: parentPath,
+              moveFromIndex: rowIndex,
+              moveToIndex: rowIndex - 1,
+            }),
+          )
+          select(`${parentPath}.${rowIndex - 1}`)
+          break
+        case 'move-down':
+          if (rowIndex >= rowCount - 1) return
+          commit(() =>
+            dispatch({
+              type: 'MOVE_ROW',
+              path: parentPath,
+              moveFromIndex: rowIndex,
+              moveToIndex: rowIndex + 1,
+            }),
+          )
+          select(`${parentPath}.${rowIndex + 1}`)
+          break
+        case 'duplicate':
+          commit(() => dispatch({ type: 'DUPLICATE_ROW', path: parentPath, rowIndex }))
+          select(`${parentPath}.${rowIndex + 1}`)
+          break
+        case 'delete':
+          commit(() => dispatch({ type: 'REMOVE_ROW', path: parentPath, rowIndex }))
+          select(null)
+          break
+      }
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are stable
     [],
   )
 
-  return { addBelowRequestId }
+  return { addBelowRequestId, handleMessage }
 }

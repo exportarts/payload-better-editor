@@ -31,11 +31,14 @@
     "cms",
     "headless-cms",
     "react",
-    "nextjs"
+    "nextjs",
+    "svelte",
+    "sveltekit"
   ],
   "type": "module",
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "**/*.svelte"
   ],
   "exports": {
     ".": {
@@ -47,8 +50,13 @@
       "default": "./dist/client.js"
     },
     "./preview": {
-      "types": "./dist/preview/protocol.d.ts",
-      "default": "./dist/preview/protocol.js"
+      "types": "./dist/preview/index.d.ts",
+      "default": "./dist/preview/index.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "svelte": "./dist/svelte/index.js",
+      "default": "./dist/svelte/index.js"
     }
   },
   "main": "./dist/index.js",
@@ -57,7 +65,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "pnpm copyfiles && pnpm build:types && pnpm build:swc",
+    "build": "pnpm copyfiles && pnpm build:types && pnpm build:swc && pnpm build:svelte",
     "build:swc": "swc ./src -d ./dist --config-file .swcrc --strip-leading-paths",
     "build:types": "tsc --outDir dist --rootDir ./src",
     "clean": "rimraf dist *.tsbuildinfo",
@@ -66,16 +74,33 @@
     "lint:fix": "eslint ./src --fix",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prepublishOnly": "pnpm clean && pnpm build"
+    "prepublishOnly": "pnpm clean && pnpm build",
+    "build:svelte": "svelte-package -i svelte -o dist/svelte --tsconfig tsconfig.svelte.json"
   },
   "peerDependencies": {
     "payload": ">=4.0.0-beta.12",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "svelte": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "payload": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@eslint/js": "^9.16.0",
     "@payloadcms/ui": "4.0.0-beta.12",
+    "@sveltejs/package": "^3.0.3",
     "@swc/cli": "0.6.0",
     "@swc/core": "1.10.7",
     "@testing-library/dom": "^10.4.1",
@@ -91,6 +116,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rimraf": "6.0.1",
+    "svelte": "^5.60.2",
     "typescript": "5.7.3",
     "typescript-eslint": "^8.18.0",
     "vitest": "^3.2.4"

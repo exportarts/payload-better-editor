@@ -7,10 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 
 ## [2.0.0-beta.0]
 ### Changed
-- **Breaking:** the preview iframe is no longer instrumented from the admin. The frontend renders hover outlines and the block toolbar itself and talks to the admin via a versioned postMessage protocol (`payload-better-editor/preview`). The preview no longer has to share the admin's origin.
+- **Breaking:** the preview iframe is no longer instrumented from the admin. The frontend renders hover outlines and the block toolbar itself and talks to the admin via a versioned postMessage protocol (`@exportarts/payload-better-editor/preview`). The preview no longer has to share the admin's origin.
 - **Breaking:** requires Payload 4 (`>=4.0.0-beta.12`).
 - Admin styles use Payload 4's design tokens (with the 3.x variables as fallback), so the overlay, toolbar and sidebar follow dark mode.
 ### Added
+- `@exportarts/payload-better-editor/preview`: dependency-free `createPreviewBridge()` for any frontend (handshake, origin checks, click and hover handling, frame measuring) plus the protocol types and guards.
+- `@exportarts/payload-better-editor/svelte`: `BetterEditor` component for Svelte 5 frontends, with `setBlocksEditable()` / `areBlocksEditable()`.
+- `payload`, `react` and `react-dom` are optional peer dependencies, so a frontend can install the package without them.
 - The editor iframe receives Payload's `payload-live-preview` messages, so frontends using `@payloadcms/live-preview` show unsaved edits, including moved, duplicated and deleted blocks, right away.
 ### Fixed
 - Blocks fields that list their blocks as slugs of `config.blocks` (Payload 4 client config) resolve in the Blocks tab.

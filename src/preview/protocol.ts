@@ -84,3 +84,14 @@ export const isPreviewToAdminMessage = (data: unknown): data is PreviewToAdminMe
 
 export const isParentInboundMessage = (data: unknown): data is ParentInboundMessage =>
   isPreviewToAdminMessage(data) && data.type !== 'better-editor:ready'
+
+/** Frontend side: a state message of the protocol version this build speaks. */
+export const isStateMessage = (data: unknown): data is StateMessage =>
+  isRecord(data) &&
+  data.type === 'better-editor:state' &&
+  data.version === PROTOCOL_VERSION &&
+  isRecord(data.state)
+
+/** A hover color safe to put into CSS, or `fallback`. */
+export const safeColor = (value: unknown, fallback: string): string =>
+  isValidHoverColor(value) ? value.trim() : fallback

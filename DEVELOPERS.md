@@ -96,15 +96,79 @@ const jsxConverters: JSXConvertersFunction = ({ defaultConverters }) => ({
 
 The admin never reaches into the iframe. Your frontend renders the hover outlines and the block toolbar itself and talks to the admin via `postMessage`, so the preview may run on a different origin than Payload.
 
-The protocol (types and guards: `@exportarts/payload-better-editor/preview`, no runtime dependencies):
+Wrap every top-level and nested block in an element with `data-better-editor-id="<block row id>"`, in your preview route only.
+
+#### Svelte 5
+
+`@exportarts/payload-better-editor/svelte` ships a ready-made component. Install the package in the frontend too; `payload` and `react` are optional peers and stay out of it.
+
+```svelte
+<!-- routes/preview/[...path]/+page.svelte -->
+<script lang="ts">
+  import { PAYLOAD_URL } from '$app/env/public'
+  import { BetterEditor, setBlocksEditable } from '@exportarts/payload-better-editor/svelte'
+
+  // Lets block renderers below add their wrapper attribute
+  setBlocksEditable()
+</script>
+
+<RenderBlocks blocks={doc.content} />
+<BetterEditor adminOrigin={PAYLOAD_URL} />
+```
+
+```svelte
+<!-- RenderBlocks.svelte -->
+<script lang="ts">
+  import { areBlocksEditable } from '@exportarts/payload-better-editor/svelte'
+  const editable = areBlocksEditable()
+</script>
+
+{#each blocks as block (block.id)}
+  {#if editable}
+    <div data-better-editor-id={block.id}><Block {block} /></div>
+  {:else}
+    <Block {block} />
+  {/if}
+{/each}
+```
+
+`BetterEditor` renders nothing outside the editor's iframe, so it is safe to keep in the route.
+
+#### Any other framework
+
+`@exportarts/payload-better-editor/preview` has no dependencies and is safe during SSR. `createPreviewBridge()` handles the handshake, origin checks, clicks on blocks, hover tracking and measuring; you render frames and toolbar from its snapshots:
+
+```ts
+import { createPreviewBridge, placeToolbar } from '@exportarts/payload-better-editor/preview'
+
+const bridge = createPreviewBridge({
+  adminOrigin: 'https://cms.example.com',
+  onChange: (snapshot) => {
+    // snapshot.active: draw anything at all (false in interact mode)
+    // snapshot.selected / snapshot.hovered: viewport boxes for position: fixed frames
+    // snapshot.colors, snapshot.outline, snapshot.state.labels / showToolbar
+    // placeToolbar(snapshot, snapshot.selected, toolbarSize) positions the toolbar
+  },
+})
+
+toolbarButton.onclick = () => bridge.action('delete')
+// on unmount
+bridge.destroy()
+```
+
+Mark everything you render for the editor with `data-better-editor-ui`, so the bridge ignores clicks and hovers on it. While the editor owns clicks, `<html>` carries `data-better-editor`, e.g. for a pointer cursor on blocks.
+
+#### Protocol
+
+The bridge implements protocol version 1; types and guards are exported from `/preview` as well:
 
 1. On load, the page posts `{ type: 'better-editor:ready', version: 1 }` to `window.parent` (target origin: the admin's origin).
 2. The admin answers with `{ type: 'better-editor:state', version: 1, state }` and re-sends it whenever the selection, the runtime settings or interact mode change. `state` holds `selectedId`, `interact`, the hover colours and outline width, `showToolbar`, `toolbarPosition` and the localized toolbar `labels`.
 3. A click on a block posts `{ type: 'focus-block', id }`; a toolbar button posts `{ type: 'block-action', id, action }` with `action` one of `move-up`, `move-down`, `duplicate`, `add`, `delete`.
 
-Accept `better-editor:state` only from `window.parent` with the admin's origin, and pass hover colours through `isValidHoverColor()` before they reach CSS. While `state.interact` is true, don't intercept clicks or show affordances.
+When implementing it yourself, accept `better-editor:state` only from `window.parent` with the admin's origin (`isStateMessage()`), and pass hover colours through `safeColor()` before they reach CSS. While `state.interact` is true, don't intercept clicks or show affordances.
 
-**Unsaved edits** — the admin also sends Payload's standard `payload-live-preview` messages to the editor iframe. A frontend that subscribes with `@payloadcms/live-preview` (`subscribe()` + `ready()`) therefore re-renders immediately when fields change or blocks are moved, duplicated or deleted.
+**Unsaved edits**: the admin also sends Payload's standard `payload-live-preview` messages to the editor iframe. A frontend that subscribes with `@payloadcms/live-preview` (`subscribe()` + `ready()`) therefore re-renders immediately when fields change or blocks are moved, duplicated or deleted.
 
 ## Plugin options
 Passed to `betterEditor({ … })`:

@@ -9,8 +9,21 @@ export const HOVER_TOOLBAR_POSITIONS = [
 ] as const
 export type HoverToolbarPosition = (typeof HOVER_TOOLBAR_POSITIONS)[number]
 
-export const DEFAULT_BETTER_EDITOR_SETTINGS = {
-  sidebarPosition: 'right' as SidebarPosition,
+export type BetterEditorSettings = {
+  sidebarPosition: SidebarPosition
+  forceFullWidthFields: boolean
+  tabletWidth: number
+  mobileWidth: number
+  hoverColorTopLevel: string
+  hoverColorNested: string
+  hoverOutlineWidth: number
+  showHoverToolbar: boolean
+  hoverToolbarPosition: HoverToolbarPosition
+}
+
+/** Editor-wide settings. Fixed in code; there is no admin UI for them. */
+export const BETTER_EDITOR_SETTINGS: Readonly<BetterEditorSettings> = {
+  sidebarPosition: 'right',
   forceFullWidthFields: true,
   tabletWidth: 800,
   mobileWidth: 400,
@@ -18,11 +31,10 @@ export const DEFAULT_BETTER_EDITOR_SETTINGS = {
   hoverColorNested: '#f59e0b',
   hoverOutlineWidth: 2,
   showHoverToolbar: true,
-  hoverToolbarPosition: 'top-right' as HoverToolbarPosition,
-} as const
+  hoverToolbarPosition: 'top-right',
+}
 
-// Sidebar dimensions (px). Used by the runtime resize hook + the settings
-// global's input limits.
+// Sidebar dimensions (px). Used by the runtime resize hook.
 export const DEFAULT_SIDEBAR_WIDTH = 400
 export const MIN_SIDEBAR_WIDTH = 250
 export const MAX_SIDEBAR_WIDTH = 800

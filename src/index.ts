@@ -1,20 +1,13 @@
 import type { CollectionConfig, Config, Field, GlobalConfig } from 'payload'
 import type { BetterEditorConfig } from './types.js'
-import {
-  BETTER_EDITOR_SETTINGS_BANNER_FIELD,
-  BETTER_EDITOR_SETTINGS_SLUG,
-  betterEditorSettingsGlobal,
-} from './global.js'
 import { normalizeEntities, type NormalizedEntity } from './internal/entities.js'
-import { findPermissiveSettingsAccess } from './internal/settings-access.js'
 import { translations as builtinTranslations } from './i18n/index.js'
 import { mergeTranslations } from './i18n/merge.js'
 
 export type { BetterEditorConfig }
-export type { BetterEditorSettings, HoverToolbarPosition } from './state/useBetterEditorSettings.js'
-export type { SidebarPosition } from './internal/constants.js'
+export type { BetterEditorSettings, HoverToolbarPosition, SidebarPosition } from './internal/constants.js'
+export { BETTER_EDITOR_SETTINGS } from './internal/constants.js'
 export type { BetterEditorTranslations } from './i18n/types.js'
-export { BETTER_EDITOR_SETTINGS_SLUG, betterEditorSettingsGlobal } from './global.js'
 
 /** Plugin signature — handy for typing plugin lists in consumer code. */
 export type BetterEditorPlugin = (config: Config) => Config
@@ -24,10 +17,6 @@ export { VERSION } from './version.js'
 const DEFAULT_BLOCKS_FIELD = 'layout'
 const TOGGLE_COMPONENT_PATH = '@exportarts/payload-better-editor/client#LiveEditorToggle'
 const isDev = process.env.NODE_ENV !== 'production'
-
-// The plugin factory can run more than once per process (e.g. per Next.js
-// route compile); report the access warning only once.
-let warnedPermissiveSettingsAccess = false
 
 /**
  * Checks whether a field with the given `name` exists at the document's
@@ -97,8 +86,7 @@ const warnMissingBlocksField = (kind: 'collection' | 'global', slug: string, blo
 
 /**
  * Payload CMS plugin factory for the Better Editor overlay. Adds an
- * "Open Better Editor" toggle to the configured collections / globals
- * and registers a `BetterEditorSettings` global with editor-wide options.
+ * "Open Better Editor" toggle to the configured collections / globals.
  *
  * @example
  *   import { betterEditor } from '@exportarts/payload-better-editor'
@@ -125,43 +113,6 @@ export const betterEditor =
       hideToggleLabel: pluginOptions?.hideToggleLabel,
       ...(defaultOpen ? { defaultOpen } : {}),
     })
-
-    const showBanner = pluginOptions?.showSettingsBanner !== false
-    const defaultSettingsGlobal: GlobalConfig = showBanner
-      ? betterEditorSettingsGlobal
-      : {
-          ...betterEditorSettingsGlobal,
-          fields: betterEditorSettingsGlobal.fields.filter(
-            (f) => !('name' in f && f.name === BETTER_EDITOR_SETTINGS_BANNER_FIELD),
-          ),
-        }
-    // The slug is pinned: the overlay fetches the global by it.
-    const settingsGlobal: GlobalConfig = pluginOptions?.settingsOverrides
-      ? {
-          ...pluginOptions.settingsOverrides({ defaultGlobal: defaultSettingsGlobal }),
-          slug: BETTER_EDITOR_SETTINGS_SLUG,
-        }
-      : defaultSettingsGlobal
-
-    const existingGlobals = config.globals ?? []
-    const ownSettingsGlobal = existingGlobals.find((g) => g.slug === BETTER_EDITOR_SETTINGS_SLUG)
-    config.globals = ownSettingsGlobal
-      ? existingGlobals
-      : [...existingGlobals, settingsGlobal]
-
-    const permissiveAccess = findPermissiveSettingsAccess(ownSettingsGlobal ?? settingsGlobal)
-    if (permissiveAccess.length > 0 && !warnedPermissiveSettingsAccess) {
-      warnedPermissiveSettingsAccess = true
-      const details = permissiveAccess
-        .map((op) =>
-          op === 'read' ? 'anyone can read it (no login required)' : 'any logged-in user can update it',
-        )
-        .join(', ')
-
-      console.warn(
-        `[better-editor] the "${BETTER_EDITOR_SETTINGS_SLUG}" global uses permissive default access: ${details}. Restrict it via the \`settingsOverrides\` plugin option — see "Access control" in DEVELOPERS.md.`,
-      )
-    }
 
     const existingTranslations = (config.i18n?.translations ?? {}) as Record<
       string,

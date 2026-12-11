@@ -80,23 +80,6 @@ const pages = [
       ...on(
         'grey',
         text(
-          'Settings in the admin panel',
-          'In the admin menu, "Better Editor" > "Settings" changes how the editor looks and behaves. No code needed, and the changes apply right away.',
-          [
-            { label: 'Open the settings', url: '/admin/globals/better-editor-settings' },
-            { label: 'All settings in the documentation', url: `${DOCS}#runtime-settings` },
-          ],
-        ),
-        columns(
-          text('Colours', 'Choose the outline colours for blocks and for blocks inside blocks, and how thick the outline is.'),
-          text('Layout', 'Put the sidebar on the left or the right. Move the block toolbar to another corner, or hide it.'),
-          text('Screen sizes', 'Set the widths used for the tablet and phone preview.'),
-        ),
-      ),
-
-      ...on(
-        'white',
-        text(
           'Options in the code',
           'A few things are decided once by the developer who sets up the site. In this demo they live in the file demo/src/payload.config.ts.',
           [{ label: 'All options in the documentation', url: `${DOCS}#plugin-options` }],
@@ -109,7 +92,7 @@ const pages = [
       ),
 
       ...on(
-        'grey',
+        'white',
         text(
           'Blocks inside blocks',
           'The cards on this page are text blocks inside a "Columns" block. They get a second outline colour, and you can click each one directly. Every block, cards included, also has a "Background" field: try white, grey, dark or blue.',

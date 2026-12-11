@@ -29,7 +29,6 @@ Switch between Desktop, Tablet, Mobile, and Responsive (drag-resizable). The ful
 ## Further features
 
 - **Page, Blocks, Settings tabs** auto-derived from your document's tab structure
-- **`BetterEditorSettings` global** so admins can change sidebar position, hover colours, tablet/mobile breakpoints, and hover-toolbar placement live - no re-deploy
 - **Block actions in the sidebar too** - the same move / duplicate / add-below / delete actions are mirrored in the sidebar's Blocks tab, so power users don't have to reach for the iframe toolbar
 - **Undo and Redo** with `Cmd/Ctrl+Z` and `Cmd/Ctrl+Shift+Z` - snapshot-based, covers every block mutation
 - **Interact mode** toggle so clicks pass through to forms, accordions, links inside the preview
@@ -43,7 +42,7 @@ Switch between Desktop, Tablet, Mobile, and Responsive (drag-resizable). The ful
 pnpm add @exportarts/payload-better-editor
 ```
 
-See [DEVELOPERS.md](./DEVELOPERS.md) for setup, plugin options, runtime settings, and architecture notes.
+See [DEVELOPERS.md](./DEVELOPERS.md) for setup, plugin options, editor settings, and architecture notes.
 
 ## Try it locally
 

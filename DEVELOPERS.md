@@ -41,11 +41,9 @@ export const Pages: CollectionConfig = {
 
 The plugin reads the preview URL from the collection/global's `admin.preview`. Without it the toggle button stays hidden. (Payload's separate `admin.livePreview` feature does **not** drive the toggle.)
 
-The plugin also auto-registers a `BetterEditorSettings` global (slug `better-editor-settings`, group "Better Editor") for editor-wide options the user can change in the admin without redeploying.
-
 ### 2. Regenerate the import map
 
-Payload resolves the toggle button and settings banner through its admin import map. After installing or updating the plugin, regenerate it once:
+Payload resolves the toggle button through its admin import map. After installing or updating the plugin, regenerate it once:
 
 ```bash
 pnpm payload generate:importmap
@@ -163,7 +161,7 @@ Mark everything you render for the editor with `data-better-editor-ui`, so the b
 The bridge implements protocol version 1; types and guards are exported from `/preview` as well:
 
 1. On load, the page posts `{ type: 'better-editor:ready', version: 1 }` to `window.parent` (target origin: the admin's origin).
-2. The admin answers with `{ type: 'better-editor:state', version: 1, state }` and re-sends it whenever the selection, the runtime settings or interact mode change. `state` holds `selectedId`, `interact`, the hover colours and outline width, `showToolbar`, `toolbarPosition` and the localized toolbar `labels`.
+2. The admin answers with `{ type: 'better-editor:state', version: 1, state }` and re-sends it whenever the selection or interact mode change. `state` holds `selectedId`, `interact`, the hover colours and outline width, `showToolbar`, `toolbarPosition` and the localized toolbar `labels`.
 3. A click on a block posts `{ type: 'focus-block', id }`; a toolbar button posts `{ type: 'block-action', id, action }` with `action` one of `move-up`, `move-down`, `duplicate`, `add`, `delete`.
 
 When implementing it yourself, accept `better-editor:state` only from `window.parent` with the admin's origin (`isStateMessage()`), and pass hover colours through `safeColor()` before they reach CSS. While `state.interact` is true, don't intercept clicks or show affordances.
@@ -181,9 +179,7 @@ Passed to `betterEditor({ … })`:
 | `blocksField` | `string` | `'layout'` | Default name of the document field holding the top-level blocks array; per-collection overrides in the `collections`/`globals` record take precedence |
 | `adminPortalSelector` | `string` | Payload `__main-wrapper` | CSS selector for the admin element the overlay portals into. Override only if the default selector breaks against a future Payload version. Falls back to `<main>` then `<body>`. |
 | `storageNamespace` | `string` | `'better-editor'` | Prefix for `localStorage` keys (sidebar width, responsive viewport width) and for the toggle's open/closed Payload preference. Set if multiple instances on the same origin would otherwise collide. |
-| `showSettingsBanner` | `boolean` | `true` | Show the plugin info banner (version, GitHub links) at the top of the `BetterEditorSettings` global. Set to `false` to hide it from end users. |
 | `hideToggleLabel` | `boolean` | `false` | Hide the "Open/Close Better Editor" text next to the toggle button's icon, leaving an icon-only button. The accessible `aria-label`/`title` is kept either way. |
-| `settingsOverrides` | `({ defaultGlobal }) => GlobalConfig` | — | Customize the auto-registered `BetterEditorSettings` global, e.g. its access control. The slug is kept fixed. See [Access control](#access-control). |
 
 ### Open the editor by default
 
@@ -260,15 +256,6 @@ export default buildConfig({
 })
 ```
 
-> **Exception — the `BetterEditorSettings` global's own labels.** The field/tab
-> labels and descriptions of the settings global are baked from the plugin's
-> bundled translations (all built-in languages) at config-build time, because Payload serializes entity and
-> field labels into the admin layout (a React Server Component) where a runtime
-> translation function can't be passed. As a result, overriding these specific
-> strings via `config.i18n.translations` has no effect, and a newly added locale
-> falls back to English for them (it still applies everywhere else, including the
-> settings *validation messages*, which do run through the runtime `t()`).
-
 ### CSS variable overrides
 
 The overlay and the in-iframe hover toolbar expose two z-index custom properties so consumers can keep their own modals on top:
@@ -278,10 +265,10 @@ The overlay and the in-iframe hover toolbar expose two z-index custom properties
 | `--better-editor-z-overlay` | `50` | Overlay shell (admin document) |
 | `--better-editor-z-toolbar` | `2147483647` | Hover-action toolbar (preview iframe document) |
 
-## Runtime settings
-`BetterEditorSettings` global, editable in the admin. Defaults shown.
+## Editor settings
+Editor-wide settings are fixed in code (`BETTER_EDITOR_SETTINGS` in `src/internal/constants.ts`, also exported from the package). There is no admin UI and no global for them.
 
-| Field | Type | Default | Description |
+| Setting | Type | Value | Description |
 |---|---|---|---|
 | `sidebarPosition` | `'left' \| 'right'` | `'right'` | Side of the overlay the sidebar sits on |
 | `forceFullWidthFields` | `boolean` | `true` | Stack sidebar fields vertically by overriding `admin.width` |
@@ -289,7 +276,7 @@ The overlay and the in-iframe hover toolbar expose two z-index custom properties
 | `mobileWidth` | `number` | `400` | Mobile viewport width in px |
 | `hoverColorTopLevel` | `string` | `'#3b82f6'` | Outline + tint color for top-level block hover |
 | `hoverColorNested` | `string` | `'#f59e0b'` | Outline + tint color for nested block hover |
-| `hoverOutlineWidth` | `number` | `2` | Outline width in px (1–5) |
+| `hoverOutlineWidth` | `number` | `2` | Outline width in px |
 | `showHoverToolbar` | `boolean` | `true` | Show the floating action toolbar on hovered blocks |
 | `hoverToolbarPosition` | `'top-right' \| 'top-left' \| 'bottom-right' \| 'bottom-left'` | `'top-right'` | Toolbar anchor corner |
 
@@ -301,57 +288,11 @@ The plugin source lives under `src/` with the following top-level split:
 | `admin/` | All Payload admin UI components (`'use client'`). Holds the overlay shell, sidebar tabs, the preview frame, viewport controls, and the block-action UI. |
 | `preview/` | Iframe-side bridge — installed into the consumer's preview document. Click-to-focus, hover styles, the hover toolbar controller, and the parent-postMessage protocol. |
 | `hooks/` | React hooks shared between admin components (resize, viewport state, focus trap, preview binding/sync, block actions, …). |
-| `state/` | Long-lived state contexts: settings (`BetterEditorSettings`) and undo/redo history. |
+| `state/` | Long-lived state contexts (undo/redo history). |
 | `providers/` | Top-level overlay provider tree, including the runtime config context (storage namespace, labels). |
 | `internal/` | Private utilities: storage, postMessage, path helpers, DOM constants. Not part of the public API. |
 | `styles/` | Plain CSS, opted in via `import` side-effects. |
 | `index.ts` / `client.ts` | Public entry points (server plugin factory + client UI). |
-
-## Access control
-
-By default the auto-registered `BetterEditorSettings` global is permissive: `read` is public (`() => true`, no login required) and `update` falls back to Payload's default, which allows **any logged-in user**. The values are cosmetic (colours, viewport widths, sidebar position), but in projects with several user roles you usually want only admins to change them. The plugin logs a warning at startup while either operation is still on its default.
-
-Restrict access with `settingsOverrides`:
-
-```ts
-betterEditor({
-  collections: ['pages'],
-  settingsOverrides: ({ defaultGlobal }) => ({
-    ...defaultGlobal,
-    access: {
-      read: ({ req }) => Boolean(req.user),
-      update: ({ req }) => req.user?.role === 'admin',
-    },
-  }),
-})
-```
-
-The editor overlay reads the global from the admin panel with the user's session, so `read` only needs to allow users who can open the editor. Setting an operation explicitly, even to `() => true`, silences the warning for it.
-
-### Shipping your own settings global
-
-For full control (e.g. per-tenant settings), you can also register the global yourself. The plugin only registers it if no global with the same slug already exists, so you can ship your own under `BETTER_EDITOR_SETTINGS_SLUG` and the auto-registration will skip:
-
-```ts
-import { betterEditorSettingsGlobal, BETTER_EDITOR_SETTINGS_SLUG } from '@exportarts/payload-better-editor'
-
-const tenantSettings: GlobalConfig = {
-  ...betterEditorSettingsGlobal,
-  access: {
-    read: ({ req }) => Boolean(req.user),
-    update: ({ req }) => req.user?.role === 'admin',
-  },
-}
-
-export default buildConfig({
-  globals: [tenantSettings],
-  plugins: [betterEditor({ collections: ['pages'] })],
-})
-```
-
-The startup warning checks your own global too. Here an unset `read` counts as restricted, since Payload then only allows logged-in users.
-
-Do not add sensitive fields to `BetterEditorSettings` without tightening the read access first.
 
 ## Security: iframe trust boundary
 
@@ -359,7 +300,7 @@ The plugin renders the consumer's `admin.preview` URL in an unsandboxed `<iframe
 
 - Serve the preview from an origin you control. The admin only accepts messages from the editor iframe's window and the preview URL's origin, and never touches the iframe's DOM. If the preview shares the admin's origin, a compromised preview can still read whatever the admin can read.
 - Consider a strong Content-Security-Policy on the preview frontend (`frame-ancestors`, `script-src`).
-- The hover-colour fields validate input against a strict regex; arbitrary CSS still won't reach the preview document. Don't relax that validation if you customise the settings global.
+- Hover colours sent to the preview are validated against a strict regex, so arbitrary CSS can't reach the preview document.
 
 ## Troubleshooting
 
@@ -401,10 +342,6 @@ Block actions change the form state but don't save on their own, and the standar
 ### Multiple plugins are fighting over the document toggle
 
 `betterEditor()` injects into `beforeDocumentControls`. If another plugin appends to the same array, both buttons render in insertion order. Adjust your `plugins: []` order if you want a specific layout.
-
-### `[better-editor] settings fetch returned HTTP …` in the console
-
-The plugin couldn't read `BetterEditorSettings`. Common causes: the global's `access.read` denies the current user, or the global wasn't migrated yet. The editor falls back to defaults — runtime settings just won't be customisable until the fetch succeeds.
 
 ## Contributing
 See [CONTRIBUTING.md](./CONTRIBUTING.md).

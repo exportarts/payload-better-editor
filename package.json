@@ -1,6 +1,6 @@
 {
   "name": "@exportarts/payload-better-editor",
-  "version": "2.0.0-beta.0",
+  "version": "2.0.0-beta.1",
   "description": "Block editor plugin for Payload CMS that adds a side-by-side live-preview iframe and sidebar to the edit view. The preview talks to the admin via postMessage, so it may run on any origin.",
   "license": "MIT",
   "author": "scorpio-99",

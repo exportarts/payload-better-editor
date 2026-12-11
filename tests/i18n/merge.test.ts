@@ -81,12 +81,12 @@ describe('mergeTranslations', () => {
     expect(result.blocks.emptyPrompt).toBe(en.blocks.emptyPrompt)
   })
 
-  it('overrides a settings sub-section key', () => {
-    const existing = { betterEditor: { settings: { sidebar: { tabLabel: 'Panel' } } } }
+  it('overrides a sidebar sub-section key', () => {
+    const existing = { betterEditor: { sidebar: { tabs: { page: 'Seite' } } } }
     const result = mergeTranslations(en, existing)
-    expect(result.settings.sidebar.tabLabel).toBe('Panel')
-    expect(result.settings.sidebar.position).toBe(en.settings.sidebar.position)
-    expect(result.settings.viewport.tabLabel).toBe(en.settings.viewport.tabLabel)
+    expect(result.sidebar.tabs.page).toBe('Seite')
+    expect(result.sidebar.tabs.block).toBe(en.sidebar.tabs.block)
+    expect(result.sidebar.blockSelected).toBe(en.sidebar.blockSelected)
   })
 
   it('ignores keys in betterEditor that are not in the built-in type', () => {

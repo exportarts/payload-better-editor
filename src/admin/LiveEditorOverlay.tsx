@@ -5,7 +5,7 @@ import { useLivePreviewContext } from '@payloadcms/ui'
 import { PreviewFrame } from './PreviewFrame.js'
 import { PreviewToolbar } from './PreviewToolbar.js'
 import { Sidebar } from './sidebar/Sidebar.js'
-import { useBetterEditorSettings } from '../state/useBetterEditorSettings.js'
+import { BETTER_EDITOR_SETTINGS as settings } from '../internal/constants.js'
 import { useEditorHistory } from '../state/useEditorHistory.js'
 import { useSidebarResize } from '../hooks/useSidebarResize.js'
 import { useViewportState } from '../hooks/useViewportState.js'
@@ -70,7 +70,6 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
   setSelectedBlockPath,
 }) => {
   const t = useBetterEditorT()
-  const settings = useBetterEditorSettings()
   const history = useEditorHistory()
   const { previewURL } = useLivePreviewContext()
 

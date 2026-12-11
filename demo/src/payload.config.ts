@@ -48,11 +48,6 @@ export default buildConfig({
       collections: { pages: { defaultOpen: true } },
       // Show only the icon on the button, without the text:
       // hideToggleLabel: true,
-      // Who may read and change the settings global in the admin panel.
-      settingsOverrides: ({ defaultGlobal }) => ({
-        ...defaultGlobal,
-        access: { read: ({ req }) => Boolean(req.user), update: ({ req }) => Boolean(req.user) },
-      }),
     }),
   ],
   db: sqliteAdapter({ client: { url: `file:${path.resolve(dirname, '../demo.db')}` } }),

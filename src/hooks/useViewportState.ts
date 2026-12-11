@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { Viewport } from '../admin/ViewportToggle.js'
-import type { BetterEditorSettings } from '../state/useBetterEditorSettings.js'
+import type { BetterEditorSettings } from '../internal/constants.js'
 import { clampViewport } from '../internal/limits.js'
 import { DEFAULT_RESPONSIVE_WIDTH } from '../internal/constants.js'
 import { useBetterEditorConfig } from '../providers/BetterEditorConfigProvider.js'

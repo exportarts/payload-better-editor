@@ -16,12 +16,6 @@ export { LiveEditorOverlay } from './admin/LiveEditorOverlay.js'
 export type { LiveEditorOverlayProps } from './admin/LiveEditorOverlay.js'
 
 /**
- * Banner shown at the top of the `BetterEditorSettings` global. Wired up
- * automatically; hide it via `betterEditor({ showSettingsBanner: false })`.
- */
-export { SettingsBanner } from './admin/SettingsBanner.js'
-
-/**
  * Spread these props on every block wrapper in your frontend so the
  * Better Editor can target it. The plugin uses the resulting
  * `data-better-editor-id` attribute for hover outlines, click-to-focus,

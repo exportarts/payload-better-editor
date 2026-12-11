@@ -39,16 +39,13 @@ Because every request counts as signed in, the site always shows the latest draf
 
 ## What you can change
 
-**In the admin panel**, under **Better Editor > Settings**: outline colours and width, sidebar side, toolbar position, tablet and phone widths. These apply right away.
-
-**In code**, in `src/payload.config.ts`, where the plugin is registered:
+In code, in `src/payload.config.ts`, where the plugin is registered:
 
 | Option | What it does |
 |---|---|
 | `collections` | Which collections get the **Open Better Editor** button |
 | `collections: { pages: { defaultOpen: true } }` | Opens the editor automatically on that collection (the demo uses this) |
 | `hideToggleLabel` | Shows the button as an icon only |
-| `settingsOverrides` | Controls who may read and change the settings |
 
 The dev server picks up changes to this file on its own. The full list of options is in [DEVELOPERS.md](../DEVELOPERS.md#plugin-options).
 

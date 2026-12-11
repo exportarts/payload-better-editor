@@ -1,4 +1,4 @@
-import type { CollectionSlug, GlobalConfig, GlobalSlug } from 'payload'
+import type { CollectionSlug, GlobalSlug } from 'payload'
 
 /** Per-entity overrides for a collection/global. */
 export type BetterEditorEntityOptions = {
@@ -50,31 +50,9 @@ export type BetterEditorConfig = {
    */
   storageNamespace?: string
   /**
-   * Show the plugin info banner (version, GitHub links, "Report a bug")
-   * at the top of the `BetterEditorSettings` global. Set to `false` to
-   * hide it for end users. Defaults to `true`.
-   */
-  showSettingsBanner?: boolean
-  /**
    * Hide the "Open/Close Better Editor" text next to the toggle button's icon,
    * leaving an icon-only button. The accessible label (`aria-label`/`title`)
    * is kept either way. Defaults to `false` (label shown).
    */
   hideToggleLabel?: boolean
-  /**
-   * Customize the auto-registered `BetterEditorSettings` global, e.g. to
-   * restrict its access. Receives the plugin's global and returns the one to
-   * register. Without it, the global keeps its permissive defaults: public
-   * `read` and `update` for any logged-in user.
-   *
-   * @example
-   *   settingsOverrides: ({ defaultGlobal }) => ({
-   *     ...defaultGlobal,
-   *     access: {
-   *       read: ({ req }) => Boolean(req.user),
-   *       update: ({ req }) => req.user?.role === 'admin',
-   *     },
-   *   })
-   */
-  settingsOverrides?: (args: { defaultGlobal: GlobalConfig }) => GlobalConfig
 }

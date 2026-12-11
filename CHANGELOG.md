@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [2.0.0-beta.1]
+### Removed
+- **Breaking:** the `better-editor-settings` global and its "Better Editor" admin nav entry are gone. Editor settings (sidebar side, viewport widths, outline colours, toolbar) use fixed defaults, exported as `BETTER_EDITOR_SETTINGS`. The `settingsOverrides` and `showSettingsBanner` options, the `SettingsBanner` component and the `betterEditorSettingsGlobal` / `BETTER_EDITOR_SETTINGS_SLUG` exports are removed. Regenerate the import map after updating.
+
 ## [2.0.0-beta.0]
 ### Changed
 - **Breaking:** the preview iframe is no longer instrumented from the admin. The frontend renders hover outlines and the block toolbar itself and talks to the admin via a versioned postMessage protocol (`@exportarts/payload-better-editor/preview`). The preview no longer has to share the admin's origin.

@@ -16,7 +16,7 @@ Open the editor from any document's edit view. The preview iframe loads your liv
 
 ## Floating in-iframe toolbar
 
-Hovering a block outlines it; clicking selects it and puts a floating action toolbar on it - move up, move down, duplicate, add-below, delete. All actions go through Payload's form state and are tracked by the plugin's undo/redo history.
+Hovering a block outlines it; clicking selects it and puts a floating action toolbar on it - move up, move down, duplicate, delete. Moving the mouse to the upper or lower edge of the selected block shows a plus button that inserts a new block right there. All actions go through Payload's form state and are tracked by the plugin's undo/redo history.
 
 ![Inline block toolbar](./assets/toolbar.gif)
 
@@ -29,7 +29,7 @@ Switch between Desktop, Tablet, Mobile, and Responsive (drag-resizable). The ful
 ## Further features
 
 - **Page, Blocks, Settings tabs** auto-derived from your document's tab structure
-- **Block actions in the sidebar too** - the same move / duplicate / add-below / delete actions are mirrored in the sidebar's Blocks tab, so power users don't have to reach for the iframe toolbar
+- **Block actions in the sidebar too** - the same move / duplicate / delete actions are mirrored in the sidebar's Blocks tab, so power users don't have to reach for the iframe toolbar
 - **Undo and Redo** with `Cmd/Ctrl+Z` and `Cmd/Ctrl+Shift+Z` - snapshot-based, covers every block mutation
 - **Interact mode** toggle so clicks pass through to forms, accordions, links inside the preview
 - **Loading skeleton** in the iframe and an error boundary so a single bad block can't take the admin down

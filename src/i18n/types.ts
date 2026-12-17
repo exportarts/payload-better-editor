@@ -53,8 +53,8 @@ export type BetterEditorTranslations = {
       moveDownLabel: string
       duplicate: string
       duplicateLabel: string
+      addAbove: string
       addBelow: string
-      addBelowLabel: string
       delete: string
       deleteLabel: string
     }

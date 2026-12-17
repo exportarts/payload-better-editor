@@ -4,6 +4,7 @@ import {
   isStateMessage,
   safeColor,
   type BlockAction,
+  type InsertPosition,
   type PreviewState,
   type PreviewToAdminMessage,
 } from './protocol.js'
@@ -29,6 +30,9 @@ const BLOCK_SELECTOR = `[${BLOCK_ID_ATTR}]`
 const UI_SELECTOR = `[${UI_ATTR}]`
 /** Gap between the outline's inner edge and the toolbar. */
 const TOOLBAR_GAP = 4
+/** How close the pointer has to be to an edge of the selected block, in px. */
+const EDGE_INSIDE = 40
+const EDGE_OUTSIDE = 20
 
 /** Viewport rect of a block, for `position: fixed` overlays. */
 export type BlockBox = {
@@ -49,6 +53,11 @@ export type PreviewSnapshot = {
   selected: BlockBox | null
   /** Frame of the hovered block, unless it is the selected one. */
   hovered: BlockBox | null
+  /**
+   * The pointer is close to the upper or lower edge of the selected block: show a
+   * button there that inserts a block (`add-above` / `add-below`).
+   */
+  insertEdge: InsertPosition | null
   /** Outline width in px, clamped. */
   outline: number
   colors: { topLevel: string; nested: string }
@@ -63,7 +72,7 @@ export type PreviewBridgeOptions = {
 
 export type PreviewBridge = {
   getSnapshot: () => PreviewSnapshot
-  /** Runs a toolbar action on the selected block. */
+  /** Runs a toolbar or insert action on the selected block. */
   action: (action: BlockAction) => void
   destroy: () => void
 }
@@ -73,6 +82,7 @@ const EMPTY: PreviewSnapshot = {
   active: false,
   selected: null,
   hovered: null,
+  insertEdge: null,
   outline: 2,
   colors: { topLevel: '#3b82f6', nested: '#f59e0b' },
 }
@@ -112,6 +122,30 @@ export const placeToolbar = (
   }
 }
 
+/** Position for a square insert button of the given size, centered on an edge of `box`. */
+export const placeInsertButton = (
+  box: BlockBox,
+  position: InsertPosition,
+  size: number,
+): { top: number; left: number } => {
+  const edge = position === 'above' ? box.top : box.top + box.height
+  const left = box.left + (box.width - size) / 2
+  // Fully visible at the very top and bottom of the page, but not stuck there
+  // while the edge is scrolled out of view
+  if (edge < 0 || edge > window.innerHeight) return { top: edge - size / 2, left }
+  return { top: Math.min(Math.max(edge - size / 2, 0), window.innerHeight - size), left }
+}
+
+const edgeAt = (box: BlockBox, pointer: { x: number; y: number }): InsertPosition | null => {
+  if (pointer.x < box.left || pointer.x > box.left + box.width) return null
+  // Distance into the block, negative outside of it
+  const above = pointer.y - box.top
+  const below = box.top + box.height - pointer.y
+  const nearest = Math.min(above, below)
+  if (nearest < -EDGE_OUTSIDE || nearest > EDGE_INSIDE) return null
+  return above <= below ? 'above' : 'below'
+}
+
 export const createPreviewBridge = ({ adminOrigin, onChange }: PreviewBridgeOptions): PreviewBridge => {
   let snapshot = EMPTY
   const inert: PreviewBridge = { getSnapshot: () => snapshot, action: () => {}, destroy: () => {} }
@@ -123,6 +157,7 @@ export const createPreviewBridge = ({ adminOrigin, onChange }: PreviewBridgeOpti
   // Latest admin state; the snapshot picks it up on the next measure
   let state: PreviewState | null = null
   let hovered: Element | null = null
+  let pointer: { x: number; y: number } | null = null
   let frame = 0
 
   const post = (message: PreviewToAdminMessage) => window.parent.postMessage(message, origin)
@@ -134,7 +169,8 @@ export const createPreviewBridge = ({ adminOrigin, onChange }: PreviewBridgeOpti
       next.state === snapshot.state &&
       next.active === snapshot.active &&
       sameBox(next.selected, snapshot.selected) &&
-      sameBox(next.hovered, snapshot.hovered)
+      sameBox(next.hovered, snapshot.hovered) &&
+      next.insertEdge === snapshot.insertEdge
     ) {
       return
     }
@@ -151,12 +187,15 @@ export const createPreviewBridge = ({ adminOrigin, onChange }: PreviewBridgeOpti
     const id = state?.selectedId
     const selectedEl =
       active && id ? document.querySelector(`[${BLOCK_ID_ATTR}="${CSS.escape(id)}"]`) : null
+    // Not selected, or the block is gone (e.g. deleted in the editor)
+    const selected = selectedEl ? boxOf(selectedEl) : null
     update({
       state,
       active,
-      // Not selected, or the block is gone (e.g. deleted in the editor)
-      selected: selectedEl ? boxOf(selectedEl) : null,
+      selected,
       hovered: active && hovered?.isConnected && hovered !== selectedEl ? boxOf(hovered) : null,
+      // Not while the drawer already shows where the new block goes
+      insertEdge: selected && pointer && !state?.pendingBlock ? edgeAt(selected, pointer) : null,
       outline: Math.min(Math.max(state?.hoverOutlineWidth ?? EMPTY.outline, 0), 50),
       colors: {
         topLevel: safeColor(state?.hoverColorTopLevel, EMPTY.colors.topLevel),
@@ -200,8 +239,14 @@ export const createPreviewBridge = ({ adminOrigin, onChange }: PreviewBridgeOpti
     scheduleMeasure()
   }
 
+  const onPointerMove = (event: PointerEvent) => {
+    pointer = { x: event.clientX, y: event.clientY }
+    if (snapshot.selected) scheduleMeasure()
+  }
+
   const onPointerLeave = () => {
     hovered = null
+    pointer = null
     scheduleMeasure()
   }
 
@@ -214,6 +259,7 @@ export const createPreviewBridge = ({ adminOrigin, onChange }: PreviewBridgeOpti
   window.addEventListener('message', onMessage)
   document.addEventListener('click', onClick, true)
   document.addEventListener('pointerover', onPointerOver)
+  document.addEventListener('pointermove', onPointerMove)
   document.documentElement.addEventListener('pointerleave', onPointerLeave)
   window.addEventListener('scroll', scheduleMeasure, true)
   window.addEventListener('resize', scheduleMeasure)
@@ -234,6 +280,7 @@ export const createPreviewBridge = ({ adminOrigin, onChange }: PreviewBridgeOpti
       window.removeEventListener('message', onMessage)
       document.removeEventListener('click', onClick, true)
       document.removeEventListener('pointerover', onPointerOver)
+      document.removeEventListener('pointermove', onPointerMove)
       document.documentElement.removeEventListener('pointerleave', onPointerLeave)
       window.removeEventListener('scroll', scheduleMeasure, true)
       window.removeEventListener('resize', scheduleMeasure)

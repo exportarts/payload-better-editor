@@ -8,8 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org).
 ## [2.0.0-beta.2]
 ### Added
 - Example of a block before adding it: a block selected in the add-block drawer is reported to the preview (`state.pendingBlock`, optional to support), which may show it with example content where it would go. Svelte block renderers read it with `getPendingBlock()` from `/svelte`. The examples come from the frontend and never enter the document.
+- Plus buttons at the upper and lower edge of the selected block in the preview: they show when the mouse gets close and insert a block above or below. Any other frontend than Svelte draws them from `snapshot.insertEdge` and `placeInsertButton()`.
 ### Changed
+- **Breaking:** the block action `add` is now `add-above` and `add-below`, in the protocol and in `state.labels`. Update the package in the admin and the frontend together.
 - The add-block drawer is as wide as the sidebar and no longer dims the preview, which can be scrolled while the drawer is open.
+### Removed
+- The plus button in the block toolbar and in the sidebar's block actions, it didn't show where the new block would go. The `addBelowLabel` translation is gone with it.
+### Fixed
+- Adding a block from the preview also works while the sidebar is collapsed or shows another tab, and switching tabs no longer reopens the add-block drawer.
 
 ## [2.0.0-beta.1]
 ### Removed

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ACTIVE_ATTR,
   createPreviewBridge,
+  placeInsertButton,
   placeToolbar,
   type PreviewSnapshot,
 } from '../../src/preview/bridge.js'
@@ -18,7 +19,7 @@ const state = (overrides: Partial<PreviewState> = {}): PreviewState => ({
   hoverOutlineWidth: 3,
   showToolbar: true,
   toolbarPosition: 'top-right',
-  labels: { 'move-up': 'Up', 'move-down': 'Down', duplicate: 'Dup', add: 'Add', delete: 'Del' },
+  labels: { 'move-up': 'Up', 'move-down': 'Down', duplicate: 'Dup', 'add-above': 'Above', 'add-below': 'Below', delete: 'Del' },
   ...overrides,
 })
 
@@ -177,10 +178,47 @@ describe('placeToolbar', () => {
   })
 })
 
+describe('insert buttons', () => {
+  const box = { top: 100, left: 50, width: 400, height: 200, nested: false }
+
+  it('reports the edge of the selected block the pointer is close to', async () => {
+    const bridge = createPreviewBridge({ adminOrigin: ADMIN, onChange: () => {} })
+    const block = document.querySelector('[data-better-editor-id="b"]')!
+    block.getBoundingClientRect = () => box as unknown as DOMRect
+    const edgeAt = async (clientX: number, clientY: number) => {
+      document.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY }))
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      return bridge.getSnapshot().insertEdge
+    }
+
+    sendState()
+    expect(await edgeAt(200, 105)).toBeNull() // nothing selected
+    sendState({ selectedId: 'b' })
+    expect(await edgeAt(200, 105)).toBe('above')
+    expect(await edgeAt(200, 85)).toBe('above') // just outside
+    expect(await edgeAt(200, 200)).toBeNull() // middle
+    expect(await edgeAt(200, 310)).toBe('below')
+    expect(await edgeAt(200, 330)).toBeNull() // too far
+    expect(await edgeAt(20, 105)).toBeNull() // next to the block
+    expect(await edgeAt(200, 105)).toBe('above')
+    document.documentElement.dispatchEvent(new Event('pointerleave'))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(bridge.getSnapshot().insertEdge).toBeNull()
+    bridge.destroy()
+  })
+
+  it('centers the button on the edge and keeps it inside the viewport', () => {
+    expect(placeInsertButton(box, 'above', 20)).toEqual({ top: 90, left: 240 })
+    expect(placeInsertButton(box, 'below', 20)).toEqual({ top: 290, left: 240 })
+    expect(placeInsertButton({ ...box, top: 0 }, 'above', 20).top).toBe(0)
+    expect(placeInsertButton({ ...box, top: -100 }, 'above', 20).top).toBe(-110)
+  })
+})
+
 describe('pending block', () => {
   it('reaches the snapshot and is cleared again', () => {
     const bridge = createPreviewBridge({ adminOrigin: ADMIN, onChange: () => {} })
-    const pendingBlock = { blockType: 'hero', afterId: 'a' }
+    const pendingBlock = { blockType: 'hero', targetId: 'a', position: 'below' as const }
     sendState({ pendingBlock })
     expect(bridge.getSnapshot().state?.pendingBlock).toEqual(pendingBlock)
     sendState({ pendingBlock: null })

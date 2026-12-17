@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { BlockSelector, Drawer, useModal } from '@payloadcms/ui'
 import type { ClientBlock } from 'payload'
+import type { InsertPosition } from '../../preview/protocol.js'
 import { useBetterEditorT } from '../../i18n/useBetterEditorT.js'
 import { usePendingBlock } from '../../state/usePendingBlock.js'
 
@@ -11,8 +12,9 @@ export type AddBlockDrawerProps = {
   blocks: ClientBlock[]
   addRow: (index: number, blockType?: string) => void
   addRowIndex: number
-  /** Row id of the block the new one goes below, null for an empty field. */
-  afterId: string | null
+  /** Row id of the block the new one goes next to, null for an empty field. */
+  targetId: string | null
+  position: InsertPosition
 }
 
 const DRAWER_CLASS = 'better-editor-add-drawer'
@@ -26,7 +28,8 @@ export const AddBlockDrawer: React.FC<AddBlockDrawerProps> = ({
   blocks,
   addRow,
   addRowIndex,
-  afterId,
+  targetId,
+  position,
 }) => {
   const t = useBetterEditorT()
   const { closeModal, modalState } = useModal()
@@ -54,9 +57,9 @@ export const AddBlockDrawer: React.FC<AddBlockDrawerProps> = ({
 
   useEffect(() => {
     if (!isOpen || !selected) return
-    setPendingBlock({ blockType: selected, afterId })
+    setPendingBlock({ blockType: selected, targetId, position })
     return () => setPendingBlock(null)
-  }, [isOpen, selected, afterId, setPendingBlock])
+  }, [isOpen, selected, targetId, position, setPendingBlock])
 
   const insert = (blockType: string | null): void => {
     if (!blockType) return

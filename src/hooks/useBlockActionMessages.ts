@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { useAllFormFields, useForm, useModal } from '@payloadcms/ui'
-import type { ParentInboundMessage } from '../preview/protocol.js'
+import type { InsertPosition, ParentInboundMessage } from '../preview/protocol.js'
 import { splitFieldPath } from '../internal/path.js'
 import type { FormState } from 'payload'
 import { useEditorHistory } from '../state/useEditorHistory.js'
@@ -28,7 +28,9 @@ export type UseBlockActionMessagesArgs = {
 }
 
 export type UseBlockActionMessagesReturn = {
-  addBelowRequestId: number
+  /** The preview asked to add a block next to the selected one. */
+  addRequest: InsertPosition | null
+  clearAddRequest: () => void
   /** Applies a click / toolbar action reported by the preview. */
   handleMessage: (message: ParentInboundMessage) => void
 }
@@ -36,7 +38,8 @@ export type UseBlockActionMessagesReturn = {
 export const useBlockActionMessages = ({
   setSelectedBlockPath,
 }: UseBlockActionMessagesArgs): UseBlockActionMessagesReturn => {
-  const [addBelowRequestId, setAddBelowRequestId] = useState<number>(0)
+  const [addRequest, setAddRequest] = useState<InsertPosition | null>(null)
+  const clearAddRequest = useCallback(() => setAddRequest(null), [])
 
   const [allFields] = useAllFormFields()
   const idIndex = useMemo(() => buildIdIndex(allFields as FormState), [allFields])
@@ -77,12 +80,9 @@ export const useBlockActionMessages = ({
         return
       }
 
-      if (data.action === 'add') {
-        // Monotonic counter — BlockSettingsTab compares the latest id against
-        // its lastHandledRequestRef. Date.now() risked collisions on
-        // double-clicks landing in the same millisecond.
+      if (data.action === 'add-above' || data.action === 'add-below') {
         select(path)
-        setAddBelowRequestId((id) => id + 1)
+        setAddRequest(data.action === 'add-above' ? 'above' : 'below')
         return
       }
 
@@ -132,5 +132,5 @@ export const useBlockActionMessages = ({
     [],
   )
 
-  return { addBelowRequestId, handleMessage }
+  return { addRequest, clearAddRequest, handleMessage }
 }

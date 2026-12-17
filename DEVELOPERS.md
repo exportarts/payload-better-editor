@@ -142,15 +142,22 @@ When an editor selects a block in the add-block drawer, the preview can show it 
   const pending = getPendingBlock()
 </script>
 
-{#each blocks as block (block.id)}
-  <div data-better-editor-id={block.id}><Block {block} /></div>
-  {#if pending.current?.afterId === block.id}
+{#snippet example(targetId, position)}
+  {#if pending.current?.targetId === targetId && pending.current.position === position}
     <Block block={exampleData[pending.current.blockType]} />
   {/if}
+{/snippet}
+
+{#each blocks as block (block.id)}
+  {@render example(block.id, 'above')}
+  <div data-better-editor-id={block.id}><Block {block} /></div>
+  {@render example(block.id, 'below')}
+{:else}
+  {@render example(null, 'below')}
 {/each}
 ```
 
-`afterId` is null while the blocks field is empty. Leave `data-better-editor-id` off the example, scroll it into view (with `window.scrollTo()`, `scrollIntoView()` would scroll the admin too), and set it apart from the real content, e.g. with a dashed outline. In any other framework, `snapshot.state.pendingBlock` holds the same. Without support for it, nothing is shown until the block is added.
+`targetId` is the block the new one goes next to, null while the blocks field is empty (`position` is `below` then). Leave `data-better-editor-id` off the example, scroll it into view (with `window.scrollTo()`, `scrollIntoView()` would scroll the admin too), and set it apart from the real content, e.g. with a dashed outline. In any other framework, `snapshot.state.pendingBlock` holds the same. Without support for it, nothing is shown until the block is added.
 
 #### Any other framework
 
@@ -165,11 +172,14 @@ const bridge = createPreviewBridge({
     // snapshot.active: draw anything at all (false in interact mode)
     // snapshot.selected / snapshot.hovered: viewport boxes for position: fixed frames
     // snapshot.colors, snapshot.outline, snapshot.state.labels / showToolbar
+    // snapshot.insertEdge: 'above' | 'below' while the mouse is close to that edge of the selected block
+    // placeInsertButton(snapshot.selected, snapshot.insertEdge, size) positions a plus button there
     // placeToolbar(snapshot, snapshot.selected, toolbarSize) positions the toolbar
   },
 })
 
 toolbarButton.onclick = () => bridge.action('delete')
+insertButton.onclick = () => bridge.action('add-above') // or 'add-below'
 // on unmount
 bridge.destroy()
 ```
@@ -181,8 +191,8 @@ Mark everything you render for the editor with `data-better-editor-ui`, so the b
 The bridge implements protocol version 1; types and guards are exported from `/preview` as well:
 
 1. On load, the page posts `{ type: 'better-editor:ready', version: 1 }` to `window.parent` (target origin: the admin's origin).
-2. The admin answers with `{ type: 'better-editor:state', version: 1, state }` and re-sends it whenever the selection, the interact mode or the pending block change. `state` holds `selectedId`, `interact`, the hover colours and outline width, `showToolbar`, `toolbarPosition`, the localized toolbar `labels` and the optional `pendingBlock` (`{ blockType, afterId }` or null, see above).
-3. A click on a block posts `{ type: 'focus-block', id }`; a toolbar button posts `{ type: 'block-action', id, action }` with `action` one of `move-up`, `move-down`, `duplicate`, `add`, `delete`.
+2. The admin answers with `{ type: 'better-editor:state', version: 1, state }` and re-sends it whenever the selection, the interact mode or the pending block change. `state` holds `selectedId`, `interact`, the hover colours and outline width, `showToolbar`, `toolbarPosition`, the localized button `labels` and the optional `pendingBlock` (`{ blockType, targetId, position }` or null, see above).
+3. A click on a block posts `{ type: 'focus-block', id }`; a toolbar or plus button posts `{ type: 'block-action', id, action }` with `action` one of `move-up`, `move-down`, `duplicate`, `add-above`, `add-below`, `delete`.
 
 When implementing it yourself, accept `better-editor:state` only from `window.parent` with the admin's origin (`isStateMessage()`), and pass hover colours through `safeColor()` before they reach CSS. While `state.interact` is true, don't intercept clicks or show affordances.
 

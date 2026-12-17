@@ -47,7 +47,8 @@ const Parent: React.FC = () => {
         onSelectPath={setSelectedBlockPath}
         forceFullWidthFields={forceFullWidthFields}
         blocksField="layout"
-        addBelowRequestId={0}
+        addRequest={null}
+        onAddRequestHandled={clearSelection}
       />
     </div>
   )

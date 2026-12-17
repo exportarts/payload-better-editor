@@ -86,7 +86,7 @@ export const useBlockActions = ({
   const duplicate = () => runRowAction('duplicate')
   const remove = () => runRowAction('remove')
 
-  const addAfter = ({
+  const addBlock = ({
     blockType,
     schemaPath,
     containerPath,
@@ -113,7 +113,7 @@ export const useBlockActions = ({
     moveDown,
     duplicate,
     remove,
-    addAfter,
+    addBlock,
     canMoveUp,
     canMoveDown,
     canMutate,

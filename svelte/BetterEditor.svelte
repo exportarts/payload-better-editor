@@ -1,7 +1,7 @@
 <!--
 	Preview side of the editor: when the page runs inside the editor's iframe, it
-	outlines blocks on hover, marks the selected block with a toolbar and reports
-	clicks and toolbar actions to the admin. Renders nothing anywhere else.
+	outlines blocks on hover, marks the selected block with a toolbar, offers to
+	insert blocks at its edges and reports clicks and actions to the admin. Renders nothing anywhere else.
 
 	Usage (preview route only):
 	  <BetterEditor adminOrigin="https://cms.example.com" />
@@ -11,9 +11,11 @@
 	import { onMount } from 'svelte'
 	import {
 		createPreviewBridge,
+		placeInsertButton,
 		placeToolbar,
 		type BlockAction,
 		type BlockBox,
+		type InsertPosition,
 		type PreviewBridge,
 		type PreviewSnapshot,
 	} from '@exportarts/payload-better-editor/preview'
@@ -35,11 +37,16 @@
 			action: 'duplicate',
 			path: 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2',
 		},
-		{ action: 'add', path: 'M5 12h14M12 5v14' },
 		{
 			action: 'delete',
 			path: 'M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
 		},
+	]
+
+	const INSERT_SIZE = 28
+	const INSERT: { action: BlockAction; position: InsertPosition }[] = [
+		{ action: 'add-above', position: 'above' },
+		{ action: 'add-below', position: 'below' },
 	]
 
 	let snapshot = $state<PreviewSnapshot | null>(null)
@@ -134,6 +141,39 @@
 					</button>
 				{/each}
 			</div>
+
+			<!-- Always there for keyboard and touch, with a mouse visible close to the edge only -->
+			{#if !snapshot.state.pendingBlock}
+				{#each INSERT as { action, position } (action)}
+					{@const pos = placeInsertButton(box, position, INSERT_SIZE)}
+					<button
+						data-better-editor-ui
+						type="button"
+						class={['bee-insert', snapshot.insertEdge === position && 'bee-insert--visible']}
+						style:top="{pos.top}px"
+						style:left="{pos.left}px"
+						style:width="{INSERT_SIZE}px"
+						style:height="{INSERT_SIZE}px"
+						style:--bee-color={colorOf(box)}
+						aria-label={labels[action]}
+						title={labels[action]}
+						onclick={() => bridge?.action(action)}
+					>
+						<svg
+							width="16"
+							height="16"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							aria-hidden="true"
+						>
+							<path d="M5 12h14M12 5v14" />
+						</svg>
+					</button>
+				{/each}
+			{/if}
 		{/if}
 	{/if}
 {/if}
@@ -188,5 +228,36 @@
 
 	.bee-toolbar button[data-action='delete']:hover {
 		background: rgb(0 0 0 / 0.25);
+	}
+
+	.bee-insert {
+		position: fixed;
+		z-index: 2147483647;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0;
+		border: 2px solid #fff;
+		border-radius: 50%;
+		background: var(--bee-color);
+		color: #fff;
+		box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+		cursor: pointer;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.12s;
+	}
+
+	.bee-insert--visible,
+	.bee-insert:focus-visible {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	@media (hover: none) {
+		.bee-insert {
+			opacity: 1;
+			pointer-events: auto;
+		}
 	}
 </style>

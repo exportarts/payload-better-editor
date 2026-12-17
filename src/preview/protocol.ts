@@ -18,8 +18,18 @@ import type { HoverToolbarPosition } from '../internal/constants.js'
 
 export const PROTOCOL_VERSION = 1
 
-export const BLOCK_ACTIONS = ['move-up', 'move-down', 'duplicate', 'add', 'delete'] as const
+export const BLOCK_ACTIONS = [
+  'move-up',
+  'move-down',
+  'duplicate',
+  'add-above',
+  'add-below',
+  'delete',
+] as const
 export type BlockAction = (typeof BLOCK_ACTIONS)[number]
+
+/** Where a new block goes, relative to an existing one. */
+export type InsertPosition = 'above' | 'below'
 
 /** Attribute the frontend puts on every block wrapper (value: the block row id). */
 export const BLOCK_ID_ATTR = 'data-better-editor-id'
@@ -42,8 +52,9 @@ export type ParentInboundMessage = FocusBlockMessage | BlockActionMessage
  */
 export type PendingBlock = {
   blockType: string
-  /** Row id of the block it goes below, null when there are no blocks yet. */
-  afterId: string | null
+  /** Row id of the block it goes next to, null when there are no blocks yet. */
+  targetId: string | null
+  position: InsertPosition
 }
 
 export type PreviewState = {
@@ -56,7 +67,7 @@ export type PreviewState = {
   hoverOutlineWidth: number
   showToolbar: boolean
   toolbarPosition: HoverToolbarPosition
-  /** Localized labels for the toolbar buttons. */
+  /** Localized labels for the toolbar and insert buttons. */
   labels: Record<BlockAction, string>
   /**
    * Optional to support: where the example content comes from is up to the

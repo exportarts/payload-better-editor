@@ -105,7 +105,7 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
     [setSelectedBlockPath],
   )
 
-  const { addBelowRequestId, handleMessage } = useBlockActionMessages({
+  const { addRequest, clearAddRequest, handleMessage } = useBlockActionMessages({
     selectedBlockPath,
     setSelectedBlockPath,
   })
@@ -113,6 +113,10 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
   useOverlayKeyboard({ history })
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  // The add-block drawer lives in the sidebar
+  useEffect(() => {
+    if (addRequest) setSidebarCollapsed(false)
+  }, [addRequest])
   const toggleSidebar = useCallback(() => setSidebarCollapsed((v) => !v), [])
 
   const [interactMode, setInteractMode] = useState(false)
@@ -195,7 +199,8 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
                 onSelectPath={setSelectedBlockPath}
                 forceFullWidthFields={settings.forceFullWidthFields}
                 blocksField={blocksField}
-                addBelowRequestId={addBelowRequestId}
+                addRequest={addRequest}
+                onAddRequestHandled={clearAddRequest}
               />
             </aside>
           </>

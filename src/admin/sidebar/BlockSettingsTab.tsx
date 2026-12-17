@@ -17,6 +17,7 @@ import { BlockActionsToolbar } from '../blocks/BlockActionsToolbar.js'
 import { useBlockActions } from '../blocks/useBlockActions.js'
 import { findNamedField, resolveBlockSchema, resolveFieldBlocks } from '../blocks/schema.js'
 import type { ClientBlock } from 'payload'
+import type { InsertPosition } from '../../preview/protocol.js'
 import { BlockEmptyState } from '../blocks/BlockEmptyState.js'
 import { BlockHeader } from '../blocks/BlockHeader.js'
 import { useBetterEditorT } from '../../i18n/useBetterEditorT.js'
@@ -26,8 +27,9 @@ export type BlockSettingsTabProps = {
   onClearSelection: () => void
   onSelectPath: (path: string | null) => void
   blocksField: string
-  /** Bump to open the add-after drawer externally (iframe `+` button). */
-  addBelowRequestId?: number
+  /** Opens the drawer for a block next to the selected one (`+` buttons in the preview). */
+  addRequest: InsertPosition | null
+  onAddRequestHandled: () => void
 }
 
 export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
@@ -35,7 +37,8 @@ export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
   onClearSelection,
   onSelectPath,
   blocksField,
-  addBelowRequestId = 0,
+  addRequest,
+  onAddRequestHandled,
 }) => {
   const t = useBetterEditorT()
   const { i18n } = useTranslation()
@@ -45,7 +48,7 @@ export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
   const blocksMap = config.blocksMap
   const { toggleModal } = useModal()
   const addBlockDrawerSlug = useDrawerSlug('better-editor-add-block')
-  const addAfterDrawerSlug = useDrawerSlug('better-editor-add-after')
+  const insertDrawerSlug = useDrawerSlug('better-editor-insert-block')
 
   const actions = useBlockActions({
     selectedBlockPath,
@@ -53,9 +56,10 @@ export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
     onClearSelection,
   })
 
-  useAddBlockDrawer({
-    drawerSlug: addAfterDrawerSlug,
-    requestId: addBelowRequestId,
+  const insertPosition = useAddBlockDrawer({
+    drawerSlug: insertDrawerSlug,
+    request: addRequest,
+    onRequestHandled: onAddRequestHandled,
     selectedBlockPath,
   })
 
@@ -85,7 +89,7 @@ export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
             slug={addBlockDrawerSlug}
             blocks={availableBlocks}
             addRow={(index, blockType) =>
-              actions.addAfter({
+              actions.addBlock({
                 blockType,
                 schemaPath: blocksSchemaPath,
                 containerPath: blocksField,
@@ -93,7 +97,8 @@ export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
               })
             }
             addRowIndex={addRowIndex}
-            afterId={topLevelRows?.at(-1)?.id ?? null}
+            targetId={topLevelRows?.at(-1)?.id ?? null}
+            position="below"
           />
         ) : null}
       </>
@@ -133,28 +138,27 @@ export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
         canMoveUp={actions.canMoveUp}
         canMoveDown={actions.canMoveDown}
         canMutate={actions.canMutate}
-        canAddBelow={!!resolved}
         onMoveUp={actions.moveUp}
         onMoveDown={actions.moveDown}
         onDuplicate={actions.duplicate}
-        onAddBelow={() => toggleModal(addAfterDrawerSlug)}
         onDelete={actions.remove}
       />
 
       {actions.canMutate && resolved && resolved.blocksFieldBlocks.length > 0 ? (
         <AddBlockDrawer
-          slug={addAfterDrawerSlug}
+          slug={insertDrawerSlug}
           blocks={resolved.blocksFieldBlocks}
           addRow={(index, blockType) =>
-            actions.addAfter({
+            actions.addBlock({
               blockType,
               schemaPath: resolved.blocksFieldSchemaPath,
               containerPath: actions.parentPath,
               index,
             })
           }
-          addRowIndex={actions.rowIndex + 1}
-          afterId={(fields[`${selectedBlockPath}.id`]?.value as string | undefined) ?? null}
+          addRowIndex={insertPosition === 'above' ? actions.rowIndex : actions.rowIndex + 1}
+          position={insertPosition}
+          targetId={(fields[`${selectedBlockPath}.id`]?.value as string | undefined) ?? null}
         />
       ) : null}
 

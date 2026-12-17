@@ -5,6 +5,7 @@ import { DocumentSettingsTab } from './DocumentSettingsTab.js'
 import { DocumentMetaTab } from './DocumentMetaTab.js'
 import { BlockSettingsTab } from './BlockSettingsTab.js'
 import { ValidationSummary } from './ValidationSummary.js'
+import type { InsertPosition } from '../../preview/protocol.js'
 import { useBetterEditorT } from '../../i18n/useBetterEditorT.js'
 
 export type SidebarProps = {
@@ -13,7 +14,8 @@ export type SidebarProps = {
   onSelectPath: (path: string | null) => void
   forceFullWidthFields: boolean
   blocksField: string
-  addBelowRequestId?: number
+  addRequest: InsertPosition | null
+  onAddRequestHandled: () => void
 }
 
 type TabKey = 'page' | 'block' | 'settings'
@@ -53,7 +55,8 @@ export const Sidebar = React.memo(function Sidebar({
   onSelectPath,
   forceFullWidthFields,
   blocksField,
-  addBelowRequestId = 0,
+  addRequest,
+  onAddRequestHandled,
 }: SidebarProps) {
   const t = useBetterEditorT()
   const TABS: ReadonlyArray<{ key: TabKey; label: string }> = [
@@ -63,10 +66,10 @@ export const Sidebar = React.memo(function Sidebar({
   ]
   const [tab, setTab] = useState<TabKey>('page')
 
-  // Auto-jump to the block tab when the iframe selects a new block.
+  // Auto-jump to the block tab when the iframe selects a new block or adds one.
   useEffect(() => {
     if (selectedBlockPath) setTab('block')
-  }, [selectedBlockPath])
+  }, [selectedBlockPath, addRequest])
 
   const className = forceFullWidthFields
     ? `${ROOT_CLASS} ${ROOT_CLASS}--force-full-width`
@@ -102,7 +105,8 @@ export const Sidebar = React.memo(function Sidebar({
             onClearSelection={onClearSelection}
             onSelectPath={onSelectPath}
             blocksField={blocksField}
-            addBelowRequestId={addBelowRequestId}
+            addRequest={addRequest}
+            onAddRequestHandled={onAddRequestHandled}
           />
         )}
         {tab === 'settings' && <DocumentMetaTab />}

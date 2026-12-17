@@ -49,7 +49,7 @@ const addRow = vi.fn()
 const ui = () => (
   <PendingBlockProvider>
     <Probe />
-    <AddBlockDrawer slug="drawer" blocks={[]} addRow={addRow} addRowIndex={2} afterId="a" />
+    <AddBlockDrawer slug="drawer" blocks={[]} addRow={addRow} addRowIndex={2} targetId="a" position="above" />
   </PendingBlockProvider>
 )
 
@@ -65,7 +65,7 @@ describe('AddBlockDrawer', () => {
     expect(pending).toBeNull()
 
     fireEvent.click(screen.getByText('hero'))
-    expect(pending).toEqual({ blockType: 'hero', afterId: 'a' })
+    expect(pending).toEqual({ blockType: 'hero', targetId: 'a', position: 'above' })
     expect(addRow).not.toHaveBeenCalled()
 
     isOpen = false

@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useCallback, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, CopyIcon, PlusIcon, TrashIcon } from '../icons.js'
+import { ChevronDown, ChevronUp, CopyIcon, TrashIcon } from '../icons.js'
 import { useBetterEditorT } from '../../i18n/useBetterEditorT.js'
 
 export type BlockActionsToolbarProps = {
@@ -9,12 +9,9 @@ export type BlockActionsToolbarProps = {
   canMoveDown: boolean
   /** When false the toolbar renders nothing. */
   canMutate: boolean
-  /** When false the "Add below" button is disabled (no parent blocks list). */
-  canAddBelow: boolean
   onMoveUp: () => void
   onMoveDown: () => void
   onDuplicate: () => void
-  onAddBelow: () => void
   onDelete: () => void
 }
 
@@ -22,11 +19,9 @@ export const BlockActionsToolbar: React.FC<BlockActionsToolbarProps> = ({
   canMoveUp,
   canMoveDown,
   canMutate,
-  canAddBelow,
   onMoveUp,
   onMoveDown,
   onDuplicate,
-  onAddBelow,
   onDelete,
 }) => {
   // Roving tabindex per WAI-ARIA toolbar pattern: only one button is in
@@ -113,19 +108,6 @@ export const BlockActionsToolbar: React.FC<BlockActionsToolbarProps> = ({
         ref={setRef(3)}
         tabIndex={tabIndexFor(3)}
         onFocus={onFocus(3)}
-        className="better-editor-tab__action"
-        onClick={onAddBelow}
-        disabled={!canAddBelow}
-        title={t.blocks.actions.addBelow}
-        aria-label={t.blocks.actions.addBelowLabel}
-      >
-        <PlusIcon />
-      </button>
-      <button
-        type="button"
-        ref={setRef(4)}
-        tabIndex={tabIndexFor(4)}
-        onFocus={onFocus(4)}
         className="better-editor-tab__action better-editor-tab__action--danger"
         onClick={onDelete}
         title={t.blocks.actions.delete}

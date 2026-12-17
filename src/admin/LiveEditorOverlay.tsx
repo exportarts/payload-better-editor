@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useLivePreviewContext } from '@payloadcms/ui'
 import { PreviewFrame } from './PreviewFrame.js'
 import { PreviewToolbar } from './PreviewToolbar.js'
@@ -28,6 +28,7 @@ export type LiveEditorOverlayProps = {
 }
 
 const RESIZE_HANDLE_PX = 6
+const SIDEBAR_WIDTH_VAR = '--better-editor-sidebar-width'
 
 const classes = (...parts: Array<string | false | null | undefined>): string =>
   parts.filter(Boolean).join(' ')
@@ -76,6 +77,14 @@ const LiveEditorOverlayInner: React.FC<InnerProps> = ({
   const { sidebarWidth, isResizing, onResizeStart, onResizeKeyDown } = useSidebarResize(
     settings.sidebarPosition,
   )
+  // On the root: Payload renders the add-block drawer outside the overlay
+  useEffect(() => {
+    const { style } = document.documentElement
+    style.setProperty(SIDEBAR_WIDTH_VAR, `${sidebarWidth}px`)
+    return () => {
+      style.removeProperty(SIDEBAR_WIDTH_VAR)
+    }
+  }, [sidebarWidth])
   const {
     viewport,
     setViewport,

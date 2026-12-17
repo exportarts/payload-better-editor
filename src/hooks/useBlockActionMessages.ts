@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo, useState } from 'react'
-import { useAllFormFields, useForm } from '@payloadcms/ui'
+import { useAllFormFields, useForm, useModal } from '@payloadcms/ui'
 import type { ParentInboundMessage } from '../preview/protocol.js'
 import { splitFieldPath } from '../internal/path.js'
 import type { FormState } from 'payload'
@@ -43,18 +43,27 @@ export const useBlockActionMessages = ({
   const { dispatchFields } = useForm()
   const history = useEditorHistory()
 
+  const { closeAllModals, oneModalIsOpen } = useModal()
+
   // Refs let the postMessage listener stay bound across renders without
   // missing the latest form state, dispatcher, or history commit.
   const allFieldsRef = useLatestRef(allFields)
   const idIndexRef = useLatestRef(idIndex)
   const dispatchFieldsRef = useLatestRef(dispatchFields)
   const historyRef = useLatestRef(history)
+  const modalRef = useLatestRef({ closeAllModals, oneModalIsOpen })
   const setSelectedBlockPathRef = useLatestRef(setSelectedBlockPath)
 
   // Stable callback: all state inputs flow through refs (above). The preview
   // bridge only hands over messages it verified to come from the iframe.
   const handleMessage = useCallback(
     (data: ParentInboundMessage) => {
+      // The preview stays usable next to the add-block drawer: a click closes it
+      if (modalRef.current.oneModalIsOpen) {
+        modalRef.current.closeAllModals()
+        return
+      }
+
       const fields = allFieldsRef.current as FormState
       const path = idIndexRef.current.get(data.id) ?? null
       if (!path) return

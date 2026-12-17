@@ -7,7 +7,7 @@ import type { HoverToolbarPosition } from '../internal/constants.js'
  *
  * Handshake: the frontend posts `better-editor:ready` to `window.parent`.
  * The admin answers with `better-editor:state` and re-sends it whenever the
- * selection, settings or interact mode change. The frontend renders hover
+ * selection, settings, interact mode or pending block change. The frontend renders hover
  * outlines and the block toolbar itself and reports clicks back with
  * `focus-block` / `block-action`.
  *
@@ -36,6 +36,16 @@ export type ParentInboundMessage = FocusBlockMessage | BlockActionMessage
 
 // --- admin → frontend ---------------------------------------------------
 
+/**
+ * A block the editor selected in the add-block drawer but did not add yet. The
+ * frontend may show an example of it where it would go.
+ */
+export type PendingBlock = {
+  blockType: string
+  /** Row id of the block it goes below, null when there are no blocks yet. */
+  afterId: string | null
+}
+
 export type PreviewState = {
   /** Row id of the selected block, or null. */
   selectedId: string | null
@@ -48,6 +58,11 @@ export type PreviewState = {
   toolbarPosition: HoverToolbarPosition
   /** Localized labels for the toolbar buttons. */
   labels: Record<BlockAction, string>
+  /**
+   * Optional to support: where the example content comes from is up to the
+   * frontend, the document never contains it.
+   */
+  pendingBlock?: PendingBlock | null
 }
 
 export type StateMessage = { type: 'better-editor:state'; version: number; state: PreviewState }

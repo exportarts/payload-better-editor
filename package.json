@@ -1,6 +1,6 @@
 {
   "name": "@exportarts/payload-better-editor",
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0-beta.2",
   "description": "Block editor plugin for Payload CMS that adds a side-by-side live-preview iframe and sidebar to the edit view. The preview talks to the admin via postMessage, so it may run on any origin.",
   "license": "MIT",
   "author": "scorpio-99",
@@ -68,6 +68,7 @@
     "build": "pnpm copyfiles && pnpm build:types && pnpm build:swc && pnpm build:svelte",
     "build:swc": "swc ./src -d ./dist --config-file .swcrc --strip-leading-paths",
     "build:types": "tsc --outDir dist --rootDir ./src",
+    "dev": "node scripts/dev.mjs",
     "clean": "rimraf dist *.tsbuildinfo",
     "copyfiles": "copyfiles -u 1 \"src/**/*.{html,css,scss,ttf,woff,woff2,eot,svg,jpg,png,json}\" dist/",
     "lint": "eslint ./src",

@@ -93,6 +93,7 @@ export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
               })
             }
             addRowIndex={addRowIndex}
+            afterId={topLevelRows?.at(-1)?.id ?? null}
           />
         ) : null}
       </>
@@ -153,6 +154,7 @@ export const BlockSettingsTab: React.FC<BlockSettingsTabProps> = ({
             })
           }
           addRowIndex={actions.rowIndex + 1}
+          afterId={(fields[`${selectedBlockPath}.id`]?.value as string | undefined) ?? null}
         />
       ) : null}
 

@@ -176,3 +176,15 @@ describe('placeToolbar', () => {
     expect(at('bottom-left')).toEqual({ top: 274, left: 56 })
   })
 })
+
+describe('pending block', () => {
+  it('reaches the snapshot and is cleared again', () => {
+    const bridge = createPreviewBridge({ adminOrigin: ADMIN, onChange: () => {} })
+    const pendingBlock = { blockType: 'hero', afterId: 'a' }
+    sendState({ pendingBlock })
+    expect(bridge.getSnapshot().state?.pendingBlock).toEqual(pendingBlock)
+    sendState({ pendingBlock: null })
+    expect(bridge.getSnapshot().state?.pendingBlock).toBeNull()
+    bridge.destroy()
+  })
+})

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [2.0.0-beta.2]
+### Added
+- Example of a block before adding it: a block selected in the add-block drawer is reported to the preview (`state.pendingBlock`, optional to support), which may show it with example content where it would go. Svelte block renderers read it with `getPendingBlock()` from `/svelte`. The examples come from the frontend and never enter the document.
+### Changed
+- The add-block drawer is as wide as the sidebar and no longer dims the preview, which can be scrolled while the drawer is open.
+
 ## [2.0.0-beta.1]
 ### Removed
 - **Breaking:** the `better-editor-settings` global and its "Better Editor" admin nav entry are gone. Editor settings (sidebar side, viewport widths, outline colours, toolbar) use fixed defaults, exported as `BETTER_EDITOR_SETTINGS`. The `settingsOverrides` and `showSettingsBanner` options, the `SettingsBanner` component and the `betterEditorSettingsGlobal` / `BETTER_EDITOR_SETTINGS_SLUG` exports are removed. Regenerate the import map after updating.

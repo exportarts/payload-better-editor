@@ -3,5 +3,9 @@
  * component. Built on `@exportarts/payload-better-editor/preview`.
  */
 export { default as BetterEditor } from './BetterEditor.svelte'
-export { areBlocksEditable, setBlocksEditable } from './context.js'
+export {
+  areBlocksEditable,
+  getPendingBlock,
+  setBlocksEditable,
+} from './context.svelte.js'
 export { BLOCK_ID_ATTR } from '@exportarts/payload-better-editor/preview'

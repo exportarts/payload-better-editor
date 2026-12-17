@@ -132,6 +132,26 @@ Wrap every top-level and nested block in an element with `data-better-editor-id=
 
 `BetterEditor` renders nothing outside the editor's iframe, so it is safe to keep in the route.
 
+#### Example of a block before adding it
+
+When an editor selects a block in the add-block drawer, the preview can show it right where it would go, filled with example data of your frontend. Adding the block or closing the drawer ends it. The example is display only and never ends up in the document.
+
+```svelte
+<script lang="ts">
+  import { getPendingBlock } from '@exportarts/payload-better-editor/svelte'
+  const pending = getPendingBlock()
+</script>
+
+{#each blocks as block (block.id)}
+  <div data-better-editor-id={block.id}><Block {block} /></div>
+  {#if pending.current?.afterId === block.id}
+    <Block block={exampleData[pending.current.blockType]} />
+  {/if}
+{/each}
+```
+
+`afterId` is null while the blocks field is empty. Leave `data-better-editor-id` off the example, scroll it into view (with `window.scrollTo()`, `scrollIntoView()` would scroll the admin too), and set it apart from the real content, e.g. with a dashed outline. In any other framework, `snapshot.state.pendingBlock` holds the same. Without support for it, nothing is shown until the block is added.
+
 #### Any other framework
 
 `@exportarts/payload-better-editor/preview` has no dependencies and is safe during SSR. `createPreviewBridge()` handles the handshake, origin checks, clicks on blocks, hover tracking and measuring; you render frames and toolbar from its snapshots:
@@ -161,7 +181,7 @@ Mark everything you render for the editor with `data-better-editor-ui`, so the b
 The bridge implements protocol version 1; types and guards are exported from `/preview` as well:
 
 1. On load, the page posts `{ type: 'better-editor:ready', version: 1 }` to `window.parent` (target origin: the admin's origin).
-2. The admin answers with `{ type: 'better-editor:state', version: 1, state }` and re-sends it whenever the selection or interact mode change. `state` holds `selectedId`, `interact`, the hover colours and outline width, `showToolbar`, `toolbarPosition` and the localized toolbar `labels`.
+2. The admin answers with `{ type: 'better-editor:state', version: 1, state }` and re-sends it whenever the selection, the interact mode or the pending block change. `state` holds `selectedId`, `interact`, the hover colours and outline width, `showToolbar`, `toolbarPosition`, the localized toolbar `labels` and the optional `pendingBlock` (`{ blockType, afterId }` or null, see above).
 3. A click on a block posts `{ type: 'focus-block', id }`; a toolbar button posts `{ type: 'block-action', id, action }` with `action` one of `move-up`, `move-down`, `duplicate`, `add`, `delete`.
 
 When implementing it yourself, accept `better-editor:state` only from `window.parent` with the admin's origin (`isStateMessage()`), and pass hover colours through `safeColor()` before they reach CSS. While `state.interact` is true, don't intercept clicks or show affordances.

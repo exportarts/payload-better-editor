@@ -3,6 +3,7 @@
 import React from 'react'
 import { OverlayErrorBoundary } from '../admin/ErrorBoundary.js'
 import { EditorHistoryProvider } from '../state/useEditorHistory.js'
+import { PendingBlockProvider } from '../state/usePendingBlock.js'
 import {
   BetterEditorConfigProvider,
   type BetterEditorConfigProviderProps,
@@ -26,7 +27,9 @@ export const OverlayProviders: React.FC<OverlayProvidersProps> = ({
       storageNamespace={storageNamespace}
       adminPortalSelector={adminPortalSelector}
     >
-      <EditorHistoryProvider>{children}</EditorHistoryProvider>
+      <EditorHistoryProvider>
+        <PendingBlockProvider>{children}</PendingBlockProvider>
+      </EditorHistoryProvider>
     </BetterEditorConfigProvider>
   </OverlayErrorBoundary>
 )

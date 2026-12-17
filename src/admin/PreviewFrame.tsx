@@ -7,6 +7,7 @@ import type { Viewport } from './ViewportToggle.js'
 import { usePreviewHandleDrag } from '../hooks/usePreviewHandleDrag.js'
 import { usePreviewBridge } from '../hooks/usePreviewBridge.js'
 import { useLivePreviewSync } from '../hooks/useLivePreviewSync.js'
+import { usePendingBlock } from '../state/usePendingBlock.js'
 import { useBetterEditorT } from '../i18n/useBetterEditorT.js'
 
 export type PreviewFrameProps = {
@@ -61,6 +62,7 @@ export const PreviewFrame = React.memo(function PreviewFrame({
   }, [previewURL])
 
   const { actions } = t.blocks
+  const { pendingBlock } = usePendingBlock()
   const state = useMemo(
     () => ({
       interact: interactMode,
@@ -76,6 +78,7 @@ export const PreviewFrame = React.memo(function PreviewFrame({
         add: actions.addBelow,
         delete: actions.delete,
       },
+      pendingBlock,
     }),
     [
       interactMode,
@@ -85,6 +88,7 @@ export const PreviewFrame = React.memo(function PreviewFrame({
       showHoverToolbar,
       hoverToolbarPosition,
       actions,
+      pendingBlock,
     ],
   )
 

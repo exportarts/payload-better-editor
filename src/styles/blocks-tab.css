@@ -155,3 +155,35 @@
   border-color: var(--color-border-strong, var(--theme-elevation-400));
   border-style: solid;
 }
+
+/* The preview shows the selected block while the drawer is open: keep it
+   visible, the drawer covers exactly the sidebar. */
+.better-editor-add-drawer {
+  --drawer-width: var(--better-editor-sidebar-width, 400px);
+}
+
+.better-editor-add-drawer .drawer__blur-bg {
+  background: transparent;
+}
+
+/* Let the pointer through next to the drawer, so the preview can be scrolled.
+   The container of all Payload modals covers the screen as well. */
+.payload__modal-container:has(> .better-editor-add-drawer),
+.better-editor-add-drawer,
+.better-editor-add-drawer .drawer__close {
+  pointer-events: none;
+}
+
+.better-editor-add-drawer .drawer__content {
+  pointer-events: auto;
+}
+
+/* Narrow and therefore long: scroll the list instead of growing past the
+   screen, and fit two cards next to each other even at the minimum width. */
+.better-editor-add-drawer .drawer__content {
+  height: 100dvh;
+}
+
+.better-editor-add-drawer .blocks-drawer__blocks-wrapper {
+  --blocks-drawer-card-min-width: 90px;
+}

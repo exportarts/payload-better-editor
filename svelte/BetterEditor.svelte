@@ -17,6 +17,7 @@
 		type PreviewBridge,
 		type PreviewSnapshot,
 	} from '@exportarts/payload-better-editor/preview'
+	import { connectPendingBlock } from './context.svelte.js'
 
 	type Props = {
 		/** URL or origin of the Payload admin. */
@@ -24,6 +25,8 @@
 	}
 
 	let { adminOrigin }: Props = $props()
+
+	const setPendingBlock = connectPendingBlock()
 
 	const ACTIONS: { action: BlockAction; path: string }[] = [
 		{ action: 'move-up', path: 'm18 15-6-6-6 6' },
@@ -54,7 +57,13 @@
 	)
 
 	onMount(() => {
-		bridge = createPreviewBridge({ adminOrigin, onChange: (next) => (snapshot = next) })
+		bridge = createPreviewBridge({
+			adminOrigin,
+			onChange: (next) => {
+				snapshot = next
+				setPendingBlock(next.state?.pendingBlock ?? null)
+			},
+		})
 		return () => bridge?.destroy()
 	})
 </script>
